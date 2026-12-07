@@ -26,7 +26,7 @@ const formatDate = (value?: string) => {
 };
 
 export function AdminCategories() {
-  const { t, tCategory } = useTranslation();
+  const { t, tCategory, language } = useTranslation();
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
@@ -283,7 +283,7 @@ export function AdminCategories() {
         <div className="sm:hidden flex items-center justify-between px-3 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5 text-zinc-300">
             <span>←</span>
-            <span>ወደ ጎን ያሸብልሉ (Swipe horizontally to view full table)</span>
+            <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view full table"}</span>
             <span>→</span>
           </span>
           <span className="font-mono text-[9.5px] text-indigo-400 font-bold uppercase tracking-wider">

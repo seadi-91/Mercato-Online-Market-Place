@@ -1100,7 +1100,7 @@ export function AdminSupplierDetail({
           ) : (
             <div className="overflow-x-auto">
               <div className="sm:hidden mb-2 px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-[10.5px] text-indigo-300 font-medium flex items-center justify-between">
-                <span>← ወደ ጎን ያሸብልሉ (Swipe to scroll) →</span>
+                <span>← {language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe to scroll"} →</span>
                 <span className="font-mono text-[9px] uppercase tracking-wider text-indigo-400">Horizontal</span>
               </div>
               <table className="w-full text-left text-xs min-w-[540px]">

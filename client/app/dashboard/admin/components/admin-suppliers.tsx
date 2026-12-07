@@ -347,60 +347,60 @@ export function AdminSuppliers() {
         </div>
       </div>
 
-      {/* Real DB Overview Stats (2x2 on Mobile, 4x1 on Desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {/* Suppliers in DB */}
-        <div className={`relative overflow-hidden rounded-2xl border ${cardBg} p-4 backdrop-blur-md group hover:border-indigo-500/40 transition-all`}>
+      {/* Real Overview Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {/* Suppliers */}
+        <div className={`relative overflow-hidden rounded-xl border ${cardBg} p-2.5 sm:p-3 backdrop-blur-md transition-all hover:shadow-md`}>
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-indigo-500 to-transparent opacity-80" />
           <div className={`flex items-center justify-between ${textMuted} text-xs font-medium`}>
-            <span>{tr("statAllSuppliers")}</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/25">
-              <Building2 className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] truncate">{tr("statAllSuppliers")}</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400 border border-indigo-500/25 shrink-0">
+              <Building2 className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className={`mt-2 text-2xl font-bold font-mono ${textHeading} tracking-tight`}>{stats.total}</div>
-          <p className={`mt-1 text-[11px] ${textMuted}`}>{tr("statAllSuppliersSub")}</p>
+          <div className={`mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono ${textHeading} tracking-tight`}>{stats.total}</div>
+          <p className={`mt-1 text-[9.5px] sm:text-[10px] ${textMuted} truncate`}>{tr("statAllSuppliersSub")}</p>
         </div>
 
         {/* Verified Wholesalers */}
-        <div className={`relative overflow-hidden rounded-2xl border ${cardBg} p-4 backdrop-blur-md group hover:border-emerald-500/40 transition-all`}>
+        <div className={`relative overflow-hidden rounded-xl border ${cardBg} p-2.5 sm:p-3 backdrop-blur-md transition-all hover:shadow-md`}>
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-80" />
           <div className={`flex items-center justify-between ${textMuted} text-xs font-medium`}>
-            <span>{tr("statVerified")}</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-              <ShieldCheck className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] truncate">{tr("statVerified")}</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shrink-0">
+              <ShieldCheck className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono text-emerald-400 tracking-tight">{stats.verified}</div>
-          <p className={`mt-1 text-[11px] ${textMuted}`}>{tr("statVerifiedSub")}</p>
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-emerald-400 tracking-tight">{stats.verified}</div>
+          <p className={`mt-1 text-[9.5px] sm:text-[10px] ${textMuted} truncate`}>{tr("statVerifiedSub")}</p>
         </div>
 
         {/* Total Staff */}
-        <div className={`relative overflow-hidden rounded-2xl border ${cardBg} p-4 backdrop-blur-md group hover:border-cyan-500/40 transition-all`}>
+        <div className={`relative overflow-hidden rounded-xl border ${cardBg} p-2.5 sm:p-3 backdrop-blur-md transition-all hover:shadow-md`}>
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-80" />
           <div className={`flex items-center justify-between ${textMuted} text-xs font-medium`}>
-            <span>{tr("statTotalStaff")}</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 border border-cyan-500/25">
-              <Users className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] truncate">{tr("statTotalStaff")}</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/25 shrink-0">
+              <Users className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono text-cyan-400 tracking-tight">{stats.totalStaff}</div>
-          <p className={`mt-1 text-[11px] ${textMuted}`}>
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-cyan-400 tracking-tight">{stats.totalStaff}</div>
+          <p className={`mt-1 text-[9.5px] sm:text-[10px] ${textMuted} truncate`}>
             {stats.totalDrivers} {tr("statDriversCount")} · {Math.max(0, stats.totalStaff - stats.totalDrivers)} {tr("statManagersCount")}
           </p>
         </div>
 
         {/* Pending Approvals */}
-        <div className={`relative overflow-hidden rounded-2xl border ${cardBg} p-4 backdrop-blur-md group hover:border-amber-500/40 transition-all`}>
+        <div className={`relative overflow-hidden rounded-xl border ${cardBg} p-2.5 sm:p-3 backdrop-blur-md transition-all hover:shadow-md`}>
           <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent opacity-80" />
           <div className={`flex items-center justify-between ${textMuted} text-xs font-medium`}>
-            <span>{tr("statPendingKyc")}</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/25">
-              <AlertTriangle className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] truncate">{tr("statPendingKyc")}</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25 shrink-0">
+              <AlertTriangle className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono text-amber-400 tracking-tight">{stats.pendingKyc}</div>
-          <p className={`mt-1 text-[11px] ${textMuted}`}>{tr("statPendingKycSub")}</p>
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-amber-400 tracking-tight">{stats.pendingKyc}</div>
+          <p className={`mt-1 text-[9.5px] sm:text-[10px] ${textMuted} truncate`}>{tr("statPendingKycSub")}</p>
         </div>
       </div>
 
@@ -1314,16 +1314,16 @@ export function AdminSuppliers() {
 
             <div className={`p-3.5 rounded-xl border text-xs space-y-1.5 ${subCardBg}`}>
               <div className="flex justify-between">
-                <span className={textMuted}>{tr("colCompany")}:</span>
+                <span className={textMuted}>{tr("colSupplierCompany")}:</span>
                 <span className={`font-semibold ${textHeading}`}>{deleteModalSupplier.shopName || deleteModalSupplier.fullName}</span>
               </div>
               <div className="flex justify-between">
-                <span className={textMuted}>{tr("colContact")}:</span>
+                <span className={textMuted}>{tr("colOwnerContact")}:</span>
                 <span className={textSub}>{deleteModalSupplier.email || deleteModalSupplier.phoneNumber || "—"}</span>
               </div>
               {deleteModalSupplier.tinNumber && (
                 <div className="flex justify-between">
-                  <span className={textMuted}>{tr("colTinNumber")}:</span>
+                  <span className={textMuted}>{tr("tinLabel")}</span>
                   <span className="font-mono text-zinc-400">{deleteModalSupplier.tinNumber}</span>
                 </div>
               )}

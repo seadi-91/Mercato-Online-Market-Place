@@ -210,35 +210,37 @@ export async function GET() {
       0
     );
 
-    const allProviders = ["TELEBIRR", "CBE_BIRR", "CHAPA", "CASH_ON_DELIVERY"];
-    const providerBreakdown: ProviderBreakdownItem[] = allProviders.map((provKey) => {
-      const item = providerMap.get(provKey) || {
-        count: 0,
-        completedCount: 0,
-        totalAmount: 0,
-      };
-      const meta = PROVIDER_METADATA[provKey] || {
-        name: provKey,
-        color: "#6366f1",
-        glowColor: "rgba(99, 102, 241, 0.4)",
-      };
-      const share =
-        totalProviderVolume > 0
-          ? Number(((item.totalAmount / totalProviderVolume) * 100).toFixed(1))
-          : 0;
+    const allProviders = ["CHAPA", "TELEBIRR", "CBE_BIRR", "CASH_ON_DELIVERY"];
+    const providerBreakdown: ProviderBreakdownItem[] = allProviders
+      .map((provKey) => {
+        const item = providerMap.get(provKey) || {
+          count: 0,
+          completedCount: 0,
+          totalAmount: 0,
+        };
+        const meta = PROVIDER_METADATA[provKey] || {
+          name: provKey,
+          color: "#6366f1",
+          glowColor: "rgba(99, 102, 241, 0.4)",
+        };
+        const share =
+          totalProviderVolume > 0
+            ? Number(((item.totalAmount / totalProviderVolume) * 100).toFixed(1))
+            : 0;
 
-      return {
-        provider: provKey,
-        name: meta.name,
-        count: item.count,
-        completedCount: item.completedCount,
-        totalAmount: item.totalAmount,
-        amount: item.totalAmount,
-        share,
-        color: meta.color,
-        glowColor: meta.glowColor,
-      };
-    });
+        return {
+          provider: provKey,
+          name: meta.name,
+          count: item.count,
+          completedCount: item.completedCount,
+          totalAmount: item.totalAmount,
+          amount: item.totalAmount,
+          share,
+          color: meta.color,
+          glowColor: meta.glowColor,
+        };
+      })
+      .filter((item) => item.count > 0 || item.totalAmount > 0);
 
     // 8. Compute Trends (7D, 30D, 12M)
     const now = new Date();

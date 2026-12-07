@@ -25,6 +25,7 @@ import { useSellerUIStore } from "@/store/ui-store";
 import { toast } from "sonner";
 import { sellerService } from "@/services/seller/seller.service";
 import { Category, ProductUnit } from "@/types/product";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 export type ProductCategory =
   | "Computers & Electronics"
@@ -165,6 +166,7 @@ const FASHION_COLORS = [
 ];
 
 export function SellerAddProduct() {
+  const { tr } = useSellerTranslation();
   const { setActiveTab } = useSellerUIStore();
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4 | 5>(1);
 
@@ -429,11 +431,11 @@ export function SellerAddProduct() {
       : null;
 
   const steps = [
-    { num: 1, label: "Info" },
+    { num: 1, label: tr("stepInfo") },
     { num: 2, label: "Specs" },
-    { num: 3, label: "Price" },
-    { num: 4, label: "Photos" },
-    { num: 5, label: "Review" },
+    { num: 3, label: tr("stepPricingStock") },
+    { num: 4, label: tr("stepPhotos") },
+    { num: 5, label: tr("stepReview") },
   ];
 
   return (
@@ -452,7 +454,7 @@ export function SellerAddProduct() {
           <div>
             <h1 className="text-sm font-bold text-white tracking-tight flex items-center gap-1.5">
               <Package className="h-4 w-4 text-indigo-400" />
-              Add Product
+              {tr("addProductTitle")}
             </h1>
           </div>
         </div>
@@ -1337,7 +1339,7 @@ export function SellerAddProduct() {
 
             <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-emerald-300 text-xs">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>Listing ready for instant verification and catalog deployment.</span>
+              <span>{tr("readyForInstantPublish")}</span>
             </div>
           </div>
         )}
@@ -1351,7 +1353,7 @@ export function SellerAddProduct() {
               className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
-              Back
+              {tr("btnBack")}
             </button>
           ) : (
             <button
@@ -1369,7 +1371,7 @@ export function SellerAddProduct() {
               onClick={handleNext}
               className="flex items-center gap-1 px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-md transition-all cursor-pointer"
             >
-              Next
+              {tr("btnNext")}
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           ) : (
@@ -1384,7 +1386,7 @@ export function SellerAddProduct() {
               ) : (
                 <CheckCircle2 className="h-3.5 w-3.5" />
               )}
-              {isPublishing ? "Publishing..." : "Publish Product"}
+              {isPublishing ? "Publishing..." : tr("btnPublish")}
             </button>
           )}
         </div>

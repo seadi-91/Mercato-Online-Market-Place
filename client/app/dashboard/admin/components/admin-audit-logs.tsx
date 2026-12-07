@@ -223,7 +223,7 @@ function SkeletonRow() {
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function AdminAuditLogs() {
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { logs, total, totalPages, loading, fetchLogs, refresh, deleteLog, deleteLogs } = useAuditLogs();
 
   // Category tab
@@ -578,7 +578,7 @@ export function AdminAuditLogs() {
           <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
             <span className="flex items-center gap-1.5 text-zinc-300">
               <span>←</span>
-              <span>ወደ ጎን ያሸብልሉ (Swipe horizontally to view full table)</span>
+              <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view full table"}</span>
               <span>→</span>
             </span>
             <span className="text-[10px] font-mono text-indigo-400 font-bold">{visibleLogs.length} Logs</span>

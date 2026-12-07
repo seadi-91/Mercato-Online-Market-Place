@@ -31,6 +31,7 @@ import {
 import { useWholesaleCartStore, WholesaleCartItem } from "@/store/wholesale-cart-store";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "sonner";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 const COMMERCIAL_DEPOTS = [
   {
@@ -106,6 +107,7 @@ const COMMERCIAL_PAYMENT_METHODS = [
 ];
 
 export default function SellerWholesaleCheckoutPage() {
+  const { tr } = useSellerTranslation();
   const router = useRouter();
   const { user } = useAuthStore();
   const {
@@ -288,7 +290,7 @@ export default function SellerWholesaleCheckoutPage() {
             </div>
           </div>
           <h1 className="text-lg sm:text-xl font-bold text-white mt-1">
-            Commercial Wholesale Cargo Procurement
+            {tr("wholesaleCheckoutTitle")}
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
             Restock bulk merchandise directly from verified Ethiopian suppliers under 100% CBE & Telebirr Escrow protection.
@@ -303,7 +305,7 @@ export default function SellerWholesaleCheckoutPage() {
                 step === 1 ? "bg-indigo-600 text-white font-bold" : "text-zinc-400"
               }`}
             >
-              1. Delivery & Depot
+              {tr("stepDepotSelection")}
             </span>
             <ChevronRight className="w-3.5 h-3.5 text-zinc-600" />
             <span
@@ -311,7 +313,7 @@ export default function SellerWholesaleCheckoutPage() {
                 step === 2 ? "bg-indigo-600 text-white font-bold" : "text-zinc-400"
               }`}
             >
-              2. Commercial Escrow
+              {tr("stepPaymentMethod")}
             </span>
           </div>
         )}

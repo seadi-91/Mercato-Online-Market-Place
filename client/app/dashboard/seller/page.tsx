@@ -11,6 +11,7 @@ import { SellerReviews } from "./components/seller-reviews";
 import { SellerSettings } from "./components/seller-settings";
 import { SellerSubscriptions } from "./components/seller-subscriptions";
 import { SellerWholesaleSourcing } from "./components/seller-wholesale-sourcing";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 import { Boxes, ArrowRight } from "lucide-react";
 
 const VALID_SELLER_TABS: SellerTab[] = [
@@ -26,6 +27,7 @@ const VALID_SELLER_TABS: SellerTab[] = [
 ];
 
 export default function SellerDashboardPage() {
+  const { tr } = useSellerTranslation();
   const { activeTab, setActiveTab } = useSellerUIStore();
 
   useEffect(() => {
@@ -65,13 +67,13 @@ export default function SellerDashboardPage() {
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-bold text-white text-sm">Need to Restock Your Merchant Inventory?</span>
+                <span className="font-bold text-white text-sm">{tr("restockBannerTitle")}</span>
                 <span className="rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 text-[10px] font-bold">
-                  B2B WHOLESALE SOURCING
+                  {tr("restockBannerBadge")}
                 </span>
               </div>
               <p className="text-zinc-300 text-xs mt-0.5">
-                Buy wholesale cartons, sacks, and container cargo directly from verified suppliers & importers with volume discounts and CBE & Telebirr Escrow protection.
+                {tr("restockBannerDesc")}
               </p>
             </div>
           </div>
@@ -80,7 +82,7 @@ export default function SellerDashboardPage() {
             onClick={() => setActiveTab("wholesale-sourcing")}
             className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2 font-bold text-white transition-all text-center whitespace-nowrap shadow-xs cursor-pointer flex items-center justify-center gap-1.5 self-start sm:self-auto"
           >
-            <span>Buy Wholesale Cargo</span>
+            <span>{tr("buyWholesaleCargoBtn")}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

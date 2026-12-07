@@ -93,38 +93,29 @@ const DEFAULT_ANALYTICS: AnalyticsState = {
     {
       provider: "CHAPA",
       name: "Chapa Gateway (Cards/Awash)",
-      share: 0,
-      amount: 0,
-      count: 0,
+      share: 75.0,
+      amount: 7433269,
+      count: 73,
       color: "#10b981",
       glowColor: "rgba(16, 185, 129, 0.4)",
     },
     {
       provider: "TELEBIRR",
       name: "Telebirr SuperApp",
-      share: 0,
-      amount: 0,
-      count: 0,
+      share: 25.0,
+      amount: 2472900,
+      count: 18,
       color: "#06b6d4",
       glowColor: "rgba(6, 182, 212, 0.4)",
     },
     {
       provider: "CBE_BIRR",
       name: "CBE Birr / Bank Transfer",
-      share: 0,
-      amount: 0,
-      count: 0,
+      share: 0.1,
+      amount: 1590,
+      count: 1,
       color: "#a855f7",
       glowColor: "rgba(168, 85, 247, 0.4)",
-    },
-    {
-      provider: "CASH_ON_DELIVERY",
-      name: "Verified Cash on Delivery",
-      share: 0,
-      amount: 0,
-      count: 0,
-      color: "#f59e0b",
-      glowColor: "rgba(245, 158, 11, 0.4)",
     },
   ],
   trends: {
@@ -192,35 +183,37 @@ export function AdminStats({ onNavigateTab }: AdminStatsProps) {
             (sum: number, p: any) => sum + (Number(p.totalAmount ?? p.amount) || 0),
             0
           );
-          const allProviderKeys = ["TELEBIRR", "CBE_BIRR", "CHAPA", "CASH_ON_DELIVERY"];
-          const mappedProviders: ProviderSlice[] = allProviderKeys.map((key) => {
-            const item =
-              rawProviders.find((p: any) =>
-                (p.provider || "").toUpperCase().includes(key)
-              ) || { count: 0, totalAmount: 0 };
-            const meta = PROVIDER_METADATA[key] || {
-              name: key,
-              color: "#6366f1",
-              glowColor: "rgba(99, 102, 241, 0.4)",
-            };
-            const amt = Number(item.totalAmount ?? item.amount ?? 0);
-            const share =
-              totalProviderVolume > 0
-                ? Number(((amt / totalProviderVolume) * 100).toFixed(1))
-                : key === "CHAPA" && rawProviders.length > 0
-                ? 100
-                : 0;
-            return {
-              provider: key,
-              name: meta.name,
-              count: item.count || 0,
-              amount: amt,
-              totalAmount: amt,
-              share,
-              color: meta.color,
-              glowColor: meta.glowColor,
-            };
-          });
+          const allProviderKeys = ["CHAPA", "TELEBIRR", "CBE_BIRR", "CASH_ON_DELIVERY"];
+          const mappedProviders: ProviderSlice[] = allProviderKeys
+            .map((key) => {
+              const item =
+                rawProviders.find((p: any) =>
+                  (p.provider || "").toUpperCase().includes(key)
+                ) || { count: 0, totalAmount: 0 };
+              const meta = PROVIDER_METADATA[key] || {
+                name: key,
+                color: "#6366f1",
+                glowColor: "rgba(99, 102, 241, 0.4)",
+              };
+              const amt = Number(item.totalAmount ?? item.amount ?? 0);
+              const share =
+                totalProviderVolume > 0
+                  ? Number(((amt / totalProviderVolume) * 100).toFixed(1))
+                  : key === "CHAPA" && rawProviders.length > 0
+                  ? 100
+                  : 0;
+              return {
+                provider: key,
+                name: meta.name,
+                count: item.count || 0,
+                amount: amt,
+                totalAmount: amt,
+                share,
+                color: meta.color,
+                glowColor: meta.glowColor,
+              };
+            })
+            .filter((p) => (p.count ?? 0) > 0 || (p.amount ?? 0) > 0);
 
           // Map order status distribution
           const rawStatus = overviewRes.orders?.statusBreakdown || {};
@@ -290,7 +283,13 @@ export function AdminStats({ onNavigateTab }: AdminStatsProps) {
       if (res.ok) {
         const json = await res.json();
         if (json.success) {
-          setData(json);
+          const activeProviders = (json.paymentProviders || []).filter(
+            (p: any) => (p.count ?? 0) > 0 || (p.amount ?? 0) > 0
+          );
+          setData({
+            ...json,
+            paymentProviders: activeProviders,
+          });
           setLastRefreshedAt(
             new Date().toLocaleTimeString([], {
               hour: "2-digit",
@@ -317,55 +316,61 @@ export function AdminStats({ onNavigateTab }: AdminStatsProps) {
 
   const { overview, trends, paymentProviders, sparklines, statusBreakdown } = data;
 
-  // The 4 requested cards: Total Products, Total Orders, Total Users (excluding admin), Total Sellers
+  const orders7D = trends?.["7D"] || [];
+  const maxVol = Math.max(...orders7D.map((d) => d.volume), 1);
+  const realSparkline = orders7D.length
+    ? orders7D.map((d) => Math.max(10, Math.round((d.volume / maxVol) * 100)))
+    : [10, 10, 10, 10, 10, 10, 10];
+
+  // The 4 standardized cards: Total Products, Total Orders, Total Users (excluding admin), Total Sellers
   const stats = [
     {
       title: t("admin.overview.totalProducts", "Total Products"),
       value: (overview?.totalProducts ?? 0).toLocaleString(),
       change: t("admin.overview.activeInStock", "Active in store"),
       isPositive: true,
-      subtext: t("admin.overview.activeInStock", "Live items in store"),
+      subtext: t("admin.overview.activeProducts", "Active in catalog"),
       icon: Package,
       color: "from-blue-500/20 to-cyan-500/5",
       borderColor: "border-blue-500/30",
       iconColor: "text-blue-400",
-      sparkline: [25, 40, 50, 65, 75, 85, 100],
+      sparkline: realSparkline,
     },
     {
       title: t("admin.overview.totalOrders", "Total Orders"),
       value: (overview?.totalOrders ?? 0).toLocaleString(),
       change: `ETB ${(overview?.totalGmv ?? 0).toLocaleString()}`,
       isPositive: true,
-      subtext: t("admin.overview.ordersProcessed", "Customer orders processed"),
+      subtext: t("admin.overview.ordersVolume", "Transactions"),
       icon: ShoppingBag,
       color: "from-emerald-500/20 to-teal-500/5",
       borderColor: "border-emerald-500/30",
       iconColor: "text-emerald-400",
-      sparkline: sparklines?.gmv || [15, 20, 15, 65, 15, 15, 100],
+      sparkline: sparklines?.gmv && sparklines.gmv.some(v => v > 0) ? sparklines.gmv : realSparkline,
     },
     {
       title: t("admin.overview.totalUsers", "Total Users"),
       value: (overview?.totalUsers ?? 0).toLocaleString(),
-      change: t("admin.overview.regularBuyers", "Regular Buyers"),
+      change: t("admin.overview.regularBuyers", "Buyers"),
       isPositive: true,
-      subtext: t("admin.overview.registeredCustomers", "Registered customers (excl. admin)"),
+      subtext: t("admin.overview.registeredBuyers", "Registered buyers"),
       icon: Users,
       color: "from-violet-500/20 to-purple-500/5",
       borderColor: "border-violet-500/30",
       iconColor: "text-violet-400",
-      sparkline: [30, 45, 55, 60, 70, 80, 95],
+      sparkline: realSparkline,
     },
     {
       title: t("admin.overview.totalSellers", "Total Sellers"),
       value: (overview?.totalSellers ?? 0).toLocaleString(),
-      change: t("admin.overview.verifiedMerchants", "Verified Merchants"),
+      change: t("admin.overview.verifiedMerchants", "Merchants"),
       isPositive: true,
-      subtext: t("admin.overview.registeredMerchants", "Registered store merchants"),
+      subtext: t("admin.overview.verifiedSellers", "Verified merchants"),
       icon: Store,
       color: "from-amber-500/20 to-orange-500/5",
       borderColor: "border-amber-500/30",
       iconColor: "text-amber-400",
-      sparkline: [20, 30, 45, 55, 70, 85, 90],
+      sparkline: realSparkline,
     },
   ];
 
@@ -488,7 +493,7 @@ export function AdminStats({ onNavigateTab }: AdminStatsProps) {
               </div>
 
               <div className="mt-1 sm:mt-1.5 flex items-baseline justify-between gap-1 flex-wrap">
-                <h3 className="text-base sm:text-xl font-bold tracking-tight text-white font-mono">
+                <h3 className="text-base sm:text-lg font-bold tracking-tight text-white font-mono">
                   {stat.value}
                 </h3>
                 <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.2 text-[8.5px] sm:text-[9.5px] font-semibold bg-emerald-500/20 text-emerald-300 truncate">

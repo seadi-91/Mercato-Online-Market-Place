@@ -22,10 +22,12 @@ import { usePlatformStore } from "@/store/platform-store";
 import { useSubscriptionStore } from "@/store/subscription-store";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { LanguageSelector } from "@/components/common/language-selector";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 import { toast } from "sonner";
 
 export function SellerTopbar() {
   const router = useRouter();
+  const { tr } = useSellerTranslation();
   const { user, logout } = useAuthStore();
   const { settings } = usePlatformStore();
   const { mySubscription, fetchMySubscription } = useSubscriptionStore();
@@ -49,28 +51,28 @@ export function SellerTopbar() {
   const totalAlerts = unreadOrdersCount + lowStockCount;
 
   const tabLabels: Record<SellerTab, string> = {
-    overview: "Store Dashboard & Sales",
-    "wholesale-sourcing": "Buy Wholesale Cargo & Restock",
-    products: "Catalog & Inventory",
-    "add-product": "Add New Catalog Product",
-    orders: "Orders & Courier Dispatch",
-    payouts: "Escrow & Payout Center",
-    reviews: "Buyer Reviews & Ratings",
-    subscriptions: "Store Subscription & Tiers",
-    settings: "Store Profile & Settings",
+    overview: tr("navOverview"),
+    "wholesale-sourcing": tr("navWholesaleSourcing"),
+    products: tr("navProducts"),
+    "add-product": tr("navAddProduct"),
+    orders: tr("navOrders"),
+    payouts: tr("navPayouts"),
+    reviews: tr("navReviews"),
+    subscriptions: tr("navSubscriptions"),
+    settings: tr("navSettings"),
   };
 
   const handleRefresh = () => {
     setIsRefreshing(true);
     setTimeout(() => {
       setIsRefreshing(false);
-      toast.success("Merchant metrics & orders synchronized");
+      toast.success(tr("refreshDataSuccess"));
     }, 450);
   };
 
   const handleLogout = () => {
     logout();
-    toast.success("Signed out from merchant console");
+    toast.success(tr("signedOutSuccess"));
     router.push("/login");
   };
 
@@ -106,7 +108,7 @@ export function SellerTopbar() {
             <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" />
             <input
               type="text"
-              placeholder="Search products, orders, customers... (Ctrl+K)"
+              placeholder={tr("topbarSearchPlaceholder")}
               className="h-8 w-full rounded-lg border border-white/10 bg-white/[0.03] pl-8 pr-12 text-xs text-white placeholder-zinc-500 outline-none transition-all focus:border-indigo-500/80 focus:bg-white/[0.06]"
             />
             <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-mono font-medium text-zinc-400 border border-white/10">
@@ -129,11 +131,11 @@ export function SellerTopbar() {
           {/* Live Escrow Available Badge (Responsive on all screens) */}
           <div
             onClick={() => setActiveTab("payouts")}
-            title="Available Cleared Escrow"
+            title={tr("cardAvailablePayoutTitle")}
             className="flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/[0.08] px-2 sm:px-2.5 py-1 text-[10px] sm:text-[10.5px] hover:bg-indigo-500/[0.14] transition-colors cursor-pointer"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="font-mono text-zinc-400 hidden sm:inline">Available:</span>
+            <span className="font-mono text-zinc-400 hidden sm:inline">{tr("availableEscrowBadge")}</span>
             <span className="font-mono font-bold text-cyan-300">
               <span className="sm:hidden">ETB {availablePayout >= 10000 ? `${(availablePayout / 1000).toFixed(0)}k` : availablePayout.toLocaleString()}</span>
               <span className="hidden sm:inline">ETB {availablePayout.toLocaleString()}</span>
@@ -144,7 +146,7 @@ export function SellerTopbar() {
           {mySubscription && mySubscription.paymentStatus === "PAID" && (
             <div
               onClick={() => setActiveTab("subscriptions")}
-              title={`Active Merchant Plan: ${mySubscription.planName}`}
+              title={tr("activeMerchantPlan", { plan: mySubscription.planName })}
               className="hidden sm:flex items-center gap-1.5 rounded-lg border border-purple-500/30 bg-purple-500/[0.08] px-2 sm:px-2.5 py-1 text-[10px] sm:text-[10.5px] hover:bg-purple-500/[0.14] transition-colors cursor-pointer text-purple-300 font-semibold"
             >
               <Crown className="h-3 w-3 text-amber-400 shrink-0" />
@@ -152,8 +154,8 @@ export function SellerTopbar() {
             </div>
           )}
 
-          {/* Multi-Language Selector */}
-          <div className="hidden sm:block">
+          {/* Multi-Language Selector (Accessible across all screens) */}
+          <div className="flex items-center">
             <LanguageSelector />
           </div>
 
@@ -165,7 +167,7 @@ export function SellerTopbar() {
           {/* Refresh */}
           <button
             onClick={handleRefresh}
-            title="Refresh Data"
+            title={tr("refreshDataBtn")}
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             <RefreshCw
@@ -193,9 +195,9 @@ export function SellerTopbar() {
             {showNotifications && (
               <div className="app-dropdown-panel absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-white/10 bg-[#0d121f] p-3 shadow-2xl backdrop-blur-2xl z-50 animate-in fade-in duration-150">
                 <div className="flex items-center justify-between pb-2 border-b border-white/10">
-                  <span className="text-xs font-semibold text-white">Merchant Alerts</span>
+                  <span className="text-xs font-semibold text-white">{tr("merchantAlertsTitle")}</span>
                   <span className="rounded bg-indigo-500/20 px-1.5 py-0.2 text-[10px] font-bold text-indigo-300">
-                    {totalAlerts} Actionable
+                    {totalAlerts} {tr("actionableAlertsCount")}
                   </span>
                 </div>
                 <div className="divide-y divide-white/5 py-1">
@@ -210,10 +212,10 @@ export function SellerTopbar() {
                     <ShoppingCart className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
                     <div>
                       <p className="text-xs font-medium text-zinc-200">
-                        {unreadOrdersCount} Orders Awaiting Pickup
+                        {tr("ordersAwaitingPickup", { count: unreadOrdersCount })}
                       </p>
                       <p className="text-[10px] text-zinc-400">
-                        Pack items and hand over to assigned courier.
+                        {tr("ordersAwaitingPickupDesc")}
                       </p>
                     </div>
                   </button>
@@ -229,10 +231,10 @@ export function SellerTopbar() {
                     <Package className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
                     <div>
                       <p className="text-xs font-medium text-zinc-200">
-                        {lowStockCount} Low Stock Alerts
+                        {tr("lowStockAlerts", { count: lowStockCount })}
                       </p>
                       <p className="text-[10px] text-zinc-400">
-                        Inventory depleted below threshold in warehouse.
+                        {tr("lowStockAlertsDesc")}
                       </p>
                     </div>
                   </button>
@@ -276,7 +278,7 @@ export function SellerTopbar() {
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-zinc-300 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
                 >
                   <Store className="h-3.5 w-3.5 text-indigo-400" />
-                  <span>Store Profile</span>
+                  <span>{tr("storeProfile")}</span>
                 </button>
                 <button
                   type="button"
@@ -287,7 +289,7 @@ export function SellerTopbar() {
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-zinc-300 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
                 >
                   <Wallet className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Payout Accounts</span>
+                  <span>{tr("payoutAccountsLink")}</span>
                 </button>
                 <div className="my-1 border-t border-white/10" />
                 <button
@@ -296,7 +298,7 @@ export function SellerTopbar() {
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign Out</span>
+                  <span>{tr("signOut")}</span>
                 </button>
               </div>
             )}
@@ -312,7 +314,7 @@ export function SellerTopbar() {
             <input
               type="text"
               autoFocus
-              placeholder="Search products, orders, customers..."
+              placeholder={tr("topbarSearchPlaceholder")}
               className="h-8.5 w-full rounded-lg border border-indigo-500/40 bg-white/[0.06] pl-8 pr-3 text-xs text-white placeholder-zinc-500 outline-none transition-all focus:border-indigo-400"
             />
           </div>

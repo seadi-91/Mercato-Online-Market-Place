@@ -39,7 +39,7 @@ interface ProductRowMeta {
 
 export function AdminCatalog() {
   const router = useRouter();
-  const { t, tCategory } = useTranslation();
+  const { t, tCategory, language } = useTranslation();
   const [products, setProducts] = useState<ProductRowMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -195,7 +195,7 @@ export function AdminCatalog() {
         <div className="sm:hidden flex items-center justify-between px-3 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5 text-zinc-300">
             <span>←</span>
-            <span>ወደ ጎን ያሸብልሉ (Swipe horizontally to view full table)</span>
+            <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view full table"}</span>
             <span>→</span>
           </span>
           <span className="font-mono text-[9.5px] text-indigo-400 font-bold uppercase tracking-wider">

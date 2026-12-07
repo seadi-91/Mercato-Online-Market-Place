@@ -30,8 +30,10 @@ import { useAuthStore } from "@/store/auth-store";
 import { SubscriptionPaymentModal } from "@/components/subscription/subscription-payment-modal";
 import { sellerService } from "@/services/seller/seller.service";
 import { toast } from "sonner";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 export function SellerSubscriptions() {
+  const { tr } = useSellerTranslation();
   const { user } = useAuthStore();
   const {
     plans,
@@ -170,17 +172,17 @@ export function SellerSubscriptions() {
               MercatoX Merchant Growth Subscriptions
             </div>
             <h1 className="text-2xl lg:text-3xl font-extrabold text-white tracking-tight">
-              Store Subscriptions & Merchant Tiers
+              {tr("subscriptionsTitle")}
             </h1>
             <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
-              Unlock lower escrow platform commissions, verified store badges, priority search placement, and inventory listing limits. Re-subscribe or renew at any time.
+              {tr("subscriptionsSubtitle")}
             </p>
           </div>
 
           {/* Active Membership & Subscription Status Pill */}
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md shrink-0 min-w-[280px]">
             <div className="flex items-center justify-between text-xs font-medium text-zinc-400 uppercase tracking-wider">
-              <span>Current Active Tier</span>
+              <span>{tr("currentPlanBadge")}</span>
               <span
                 className={`font-semibold px-2 py-0.5 rounded-full text-[10px] ${
                   mySubscription?.paymentStatus === "PENDING"
@@ -238,19 +240,19 @@ export function SellerSubscriptions() {
               </div>
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                  Product Listings Quota
+                  {tr("quotaTitle")}
                 </div>
                 <div className="text-lg font-extrabold text-white mt-0.5">
                   {isUnlimited ? (
-                    <span className="text-emerald-400">Unlimited Capacity</span>
+                    <span className="text-emerald-400">{tr("quotaUnlimited")}</span>
                   ) : (
-                    <span>{remainingProducts} Remaining</span>
+                    <span>{tr("quotaRemaining", { count: remainingProducts })}</span>
                   )}
                 </div>
               </div>
             </div>
             <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-mono text-zinc-300 font-semibold">
-              {isUnlimited ? "Unlimited" : `${listedProductsCount}/${maxAllowedProducts} Used`}
+              {isUnlimited ? tr("quotaUnlimited") : tr("quotaUsed", { used: listedProductsCount, max: maxAllowedProducts })}
             </span>
           </div>
 
@@ -270,13 +272,13 @@ export function SellerSubscriptions() {
               </div>
               <p className="mt-1 text-[10px] text-zinc-400">
                 {Number(remainingProducts) === 0
-                  ? "Listing limit reached (0 remaining). Re-subscribe or upgrade tier to post more!"
-                  : `You have ${remainingProducts} more product listing slots available.`}
+                  ? tr("quotaReachedDesc")
+                  : tr("quotaSlotsDesc", { count: remainingProducts })}
               </p>
             </div>
           ) : (
             <p className="mt-2 text-[10px] text-zinc-400">
-              {listedProductsCount} items currently active in store • Unlimited inventory slots.
+              {tr("quotaUnlimitedDesc", { count: listedProductsCount })}
             </p>
           )}
         </div>
@@ -287,11 +289,11 @@ export function SellerSubscriptions() {
               <TrendingUp className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-zinc-400">Escrow Commission</div>
+              <div className="text-xs text-zinc-400">{tr("escrowCommissionTitle")}</div>
               <div className="text-lg font-bold text-white">
                 {currentPlan?.commissionRateDiscount
-                  ? `Reduced by ${currentPlan.commissionRateDiscount}%`
-                  : "Standard 3.5%"}
+                  ? tr("reducedByPercent", { rate: currentPlan.commissionRateDiscount })
+                  : tr("standardCommission")}
               </div>
             </div>
           </div>
@@ -303,11 +305,11 @@ export function SellerSubscriptions() {
               <BadgeCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-zinc-400">Store Trust Badge</div>
+              <div className="text-xs text-zinc-400">{tr("storeTrustBadgeTitle")}</div>
               <div className="text-lg font-bold text-white">
                 {currentPlan?.price && currentPlan.price > 0
-                  ? "Verified Seller"
-                  : "Standard"}
+                  ? tr("verifiedSellerBadge")
+                  : tr("standardBadge")}
               </div>
             </div>
           </div>
@@ -319,13 +321,13 @@ export function SellerSubscriptions() {
               <Zap className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs text-zinc-400">Payout Processing</div>
+              <div className="text-xs text-zinc-400">{tr("payoutProcessingTitle")}</div>
               <div className="text-lg font-bold text-white">
                 {currentPlan?.price && currentPlan.price >= 1800
-                  ? "Instant (Same-day)"
+                  ? tr("instantPayout")
                   : currentPlan?.price && currentPlan.price > 0
-                  ? "Priority (24h)"
-                  : "Standard (48h)"}
+                  ? tr("priorityPayout")
+                  : tr("standardPayout")}
               </div>
             </div>
           </div>
@@ -335,9 +337,9 @@ export function SellerSubscriptions() {
       {/* Billing Cycle Toggle */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
         <div>
-          <h2 className="text-xl font-bold text-white">Available Plans for Sellers</h2>
+          <h2 className="text-xl font-bold text-white">{tr("availablePlansTitle")}</h2>
           <p className="text-xs text-zinc-400">
-            Choose the plan that suits your sales volume. Re-subscribe, renew, or upgrade anytime.
+            {tr("availablePlansDesc")}
           </p>
         </div>
 
@@ -351,7 +353,7 @@ export function SellerSubscriptions() {
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            Monthly Billing
+            {tr("billingMonthly")}
           </button>
           <button
             type="button"
@@ -362,7 +364,7 @@ export function SellerSubscriptions() {
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            Annual Billing
+            {tr("billingAnnual")}
             <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
               Save 20%
             </span>
@@ -398,14 +400,14 @@ export function SellerSubscriptions() {
               {isCurrent && (
                 <div className="absolute -top-3 right-4 rounded-full bg-emerald-500 text-black px-3 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-lg flex items-center gap-1 z-10">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Current Active Plan</span>
+                  <span>{tr("currentActivePlanBadge")}</span>
                 </div>
               )}
 
               {/* Popular / Recommended Pill */}
               {plan.isPopular && !isCurrent && (
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 px-3 py-0.5 text-[11px] font-bold text-white shadow-md uppercase tracking-wider">
-                  {plan.badge || "Most Popular"}
+                  {plan.badge || tr("mostPopularBadge")}
                 </div>
               )}
 
@@ -441,7 +443,7 @@ export function SellerSubscriptions() {
                 {/* Features List */}
                 <div className="mt-6 space-y-3 pt-6 border-t border-white/[0.08]">
                   <div className="text-xs font-semibold text-zinc-300 uppercase tracking-wider">
-                    Included Benefits:
+                    {tr("includedBenefitsLabel")}
                   </div>
                   {plan.features.map((feature, idx) => (
                     <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-300">
@@ -461,7 +463,7 @@ export function SellerSubscriptions() {
                     className="w-full rounded-xl border border-emerald-500/70 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 px-4 py-2.5 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer hover:border-emerald-400 shadow-emerald-950/40"
                   >
                     <RefreshCw className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Re-subscribe / Renew {plan.name}</span>
+                    <span>{tr("btnRenewPlan", { plan: plan.name })}</span>
                   </button>
                 ) : isHigherTier ? (
                   <button
@@ -469,7 +471,7 @@ export function SellerSubscriptions() {
                     onClick={() => handleOpenPayment(plan)}
                     className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white px-4 py-2.5 text-xs font-bold transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer shadow-indigo-900/30"
                   >
-                    <span>Upgrade to {plan.name}</span>
+                    <span>{tr("btnUpgradeToPlan", { plan: plan.name })}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 ) : (
@@ -483,7 +485,7 @@ export function SellerSubscriptions() {
                     }`}
                   >
                     <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Switch to {plan.name}</span>
+                    <span>{tr("btnSwitchToPlan", { plan: plan.name })}</span>
                   </button>
                 )}
               </div>
@@ -495,10 +497,10 @@ export function SellerSubscriptions() {
       {/* Supported Payment Channels */}
       <div className="rounded-2xl border border-white/[0.08] bg-[#090d16] p-6 shadow-md">
         <h3 className="text-sm font-bold text-white uppercase tracking-wider mb-3">
-          Supported Ethiopian Payment Methods
+          {tr("supportedPaymentMethodsTitle")}
         </h3>
         <p className="text-xs text-zinc-400 mb-4">
-          All subscription payments are securely processed and activated instantly upon confirmation or slip upload.
+          {tr("supportedPaymentMethodsDesc")}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-xl border border-white/[0.08] bg-[#0c1222] p-3 flex items-center gap-3">

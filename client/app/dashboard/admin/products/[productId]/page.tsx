@@ -77,7 +77,7 @@ function formatDate(value?: string) {
 export default function AdminProductDetailPage() {
   const params = useParams<{ productId: string }>();
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const setActiveTab = useAdminUIStore((state) => state.setActiveTab);
   const productId = Array.isArray(params.productId) ? params.productId[0] : params.productId;
   const [product, setProduct] = useState<BackendProduct | null>(null);
@@ -312,7 +312,7 @@ export default function AdminProductDetailPage() {
                 </h2>
                 <div className="overflow-x-auto">
                   <div className="sm:hidden px-3 py-1.5 bg-indigo-500/10 border-b border-white/10 text-[10.5px] text-indigo-300 font-medium flex items-center justify-between">
-                    <span>← ወደ ጎን ያሸብልሉ (Swipe) →</span>
+                    <span>← {language === "am" ? "ወደ ጎን ያሸብልሉ" : "Swipe to scroll"} →</span>
                     <span className="font-mono text-[9px] uppercase tracking-wider text-indigo-400">Horizontal</span>
                   </div>
                   <table className="w-full min-w-[420px] text-left text-xs">

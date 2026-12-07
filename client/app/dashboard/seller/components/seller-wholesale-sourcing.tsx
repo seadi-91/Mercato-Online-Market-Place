@@ -41,6 +41,7 @@ import { isWholesaleProduct, getProductTradeInfo } from "@/lib/product-classific
 import { useWholesaleCartStore } from "@/store/wholesale-cart-store";
 import { useThemeStore } from "@/store/theme-store";
 import { toast } from "sonner";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 function getHighResImageUrl(url: string | undefined): string {
   if (!url) return "";
@@ -51,6 +52,7 @@ function getHighResImageUrl(url: string | undefined): string {
 }
 
 export function SellerWholesaleSourcing() {
+  const { tr } = useSellerTranslation();
   const router = useRouter();
   const addWholesaleItem = useWholesaleCartStore((state) => state.addItem);
   const wholesaleCartCount = useWholesaleCartStore((state) => state.getTotalItems());
@@ -314,11 +316,11 @@ export function SellerWholesaleSourcing() {
             </div>
 
             <h1 className={`text-lg sm:text-2xl font-black tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
-              Buy Wholesale Cargo Directly from Verified Suppliers
+              {tr("wholesaleTitle")}
             </h1>
 
             <p className={`text-xs leading-relaxed ${subtleText}`}>
-              Source bulk cartons, sacks, and container inventory directly from Ethiopian importers, commodity aggregators, and manufacturers. All transactions are 100% protected in Escrow with CBE &amp; Telebirr until you physically inspect the cargo at your shop.
+              {tr("wholesaleSubtitle")}
             </p>
 
             <div className={`flex items-center gap-4 pt-1 flex-wrap text-xs font-medium ${subtleText}`}>
@@ -350,7 +352,7 @@ export function SellerWholesaleSourcing() {
               }`}
             >
               <Store className="w-4 h-4" />
-              <span>Browse Supplier Stores Directory</span>
+              <span>{tr("btnBrowseSuppliers")}</span>
             </button>
             <button
               type="button"
@@ -362,7 +364,7 @@ export function SellerWholesaleSourcing() {
               }`}
             >
               <ShoppingCart className={`w-4 h-4 ${mutedText}`} />
-              <span>View Wholesale Cart</span>
+              <span>{tr("cartCheckout")}</span>
             </button>
           </div>
         </div>
@@ -376,7 +378,7 @@ export function SellerWholesaleSourcing() {
             <Search className={`absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 ${mutedText}`} />
             <input
               type="text"
-              placeholder="Search wholesale cartons, electronics, coffee, textiles..."
+              placeholder={tr("searchWholesalePlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={`w-full pl-9 pr-8 py-2 rounded-xl text-xs border outline-none transition-colors ${
@@ -794,7 +796,7 @@ export function SellerWholesaleSourcing() {
               <div>
                 <div className="flex items-center gap-2">
                   <span className={`text-xs sm:text-sm font-bold ${isLight ? "text-slate-900" : "text-white"}`}>
-                    Wholesale Procurement Cart
+                    {tr("wholesaleProcurementCartTitle")}
                   </span>
                   <span
                     className={`rounded border px-2 py-0.2 text-[10px] font-mono font-bold ${
@@ -817,7 +819,7 @@ export function SellerWholesaleSourcing() {
               onClick={() => router.push("/dashboard/seller/wholesale-checkout")}
               className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap self-stretch sm:self-auto"
             >
-              <span>Proceed to Wholesale Checkout</span>
+              <span>{tr("btnProceedWholesaleCheckout")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

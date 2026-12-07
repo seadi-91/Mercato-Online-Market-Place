@@ -27,6 +27,9 @@ import {
   Package,
   Info,
   Trash2,
+  Clock,
+  Lock,
+  ArrowUpRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/store/language-store";
@@ -114,6 +117,40 @@ export function AdminSellersSuppliers() {
   // Verification states for Chapa return
   const [verifyingPayout, setVerifyingPayout] = useState(false);
   const [successModalData, setSuccessModalData] = useState<PayoutSuccessModalData | null>(null);
+  const [isDeliveryConfirmed, setIsDeliveryConfirmed] = useState(true);
+
+  // History Modal states
+  const [historyMerchant, setHistoryMerchant] = useState<SellerSupplierItem | null>(null);
+  const [merchantHistory, setMerchantHistory] = useState<{
+    withdrawals: any[];
+    grants: any[];
+    requests: any[];
+  } | null>(null);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [historyTab, setHistoryTab] = useState<"withdrawals" | "grants" | "requests">("withdrawals");
+
+  const handleOpenHistory = async (merchant: SellerSupplierItem) => {
+    setHistoryMerchant(merchant);
+    setIsLoadingHistory(true);
+    setActiveMenuId(null);
+    try {
+      const res = await fetch(
+        `/api/admin/payouts/history?sellerId=${encodeURIComponent(merchant.userId || merchant.id)}`
+      );
+      const json = await res.json();
+      if (json.success && json.data) {
+        setMerchantHistory({
+          withdrawals: json.data.withdrawals || [],
+          grants: json.data.grants || [],
+          requests: json.data.requests || [],
+        });
+      }
+    } catch {
+      toast.error("Failed to load merchant history");
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  };
 
   const [payoutNotice, setPayoutNotice] = useState<{
     show: boolean;
@@ -164,7 +201,7 @@ export function AdminSellersSuppliers() {
             rem: String(p.remainingBalance),
           });
           toast.success(
-            `Payment Verified: ETB ${Number(p.amount || 0).toLocaleString()} transferred. Remaining balance updated in DB.`
+            `Payment Verified: ETB ${Number(p.amount || 0).toLocaleString()} transferred. Remaining balance updated.`
           );
         }
       } else {
@@ -243,7 +280,7 @@ export function AdminSellersSuppliers() {
             });
 
             toast.success(
-              `Payment Successful: ETB ${Number(data.amount || 0).toLocaleString()} transferred. Remaining balance updated in DB.`
+              `Payment Successful: ETB ${Number(data.amount || 0).toLocaleString()} transferred. Remaining balance updated.`
             );
           } else if (data.pending) {
             // Transaction still processing on Chapa
@@ -326,24 +363,22 @@ export function AdminSellersSuppliers() {
     }
   };
 
-  // Execute Chapa Payout Transfer: initiates Chapa session without deducting until verified
-  const handleExecutePayout = async () => {
+  // Grant Withdrawal Clearance: verifies customer delivery and authorizes merchant to withdraw
+  const handleExecuteGrant = async () => {
     if (!payoutMerchant) return;
     if (transferAmount <= 0) {
-      toast.error("Please enter a valid transfer payout amount greater than zero.");
+      toast.error("Please enter a valid grant amount greater than zero.");
       return;
     }
 
-    if (transferAmount > payoutMerchant.availableBalance && payoutMerchant.availableBalance > 0) {
-      const proceed = confirm(
-        `The requested transfer amount (ETB ${transferAmount.toLocaleString()}) exceeds the available balance (ETB ${payoutMerchant.availableBalance.toLocaleString()}). Do you still want to proceed with this manual payout?`
-      );
-      if (!proceed) return;
+    if (!isDeliveryConfirmed) {
+      toast.error("Please confirm that delivery to customer has been verified.");
+      return;
     }
 
     setIsTransferring(true);
     try {
-      const res = await fetch("/api/admin/payouts/transfer", {
+      const res = await fetch("/api/admin/payouts/grant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -356,41 +391,28 @@ export function AdminSellersSuppliers() {
           bankName: payoutMerchant.bankName,
           bankAccountNumber: payoutMerchant.bankAccountNumber,
           bankAccountHolderName: payoutMerchant.bankAccountHolderName,
-          notes: transferNotes,
+          notes: transferNotes || "Admin verified customer delivery and authorized withdrawal clearance",
           role: payoutMerchant.role,
-          grossSales: payoutMerchant.grossSales,
-          platformCommission: payoutMerchant.platformCommission,
-          previousBalance: payoutMerchant.availableBalance,
-          remainingBalance: remainingBalance,
+          verificationConfirmed: true,
         }),
       });
 
       const data = await res.json();
       if (!data.success) {
-        throw new Error(data.error || "Failed to initialize Chapa transfer");
-      }
-
-      if (typeof window !== "undefined" && data.txRef) {
-        sessionStorage.setItem("active_payout_tx_ref", data.txRef);
-        sessionStorage.setItem("active_payout_time", Date.now().toString());
+        throw new Error(data.error || "Failed to grant withdrawal clearance");
       }
 
       toast.success(
-        `Redirecting to Chapa Gateway for authorization. (No funds will be deducted until payment is verified successfully.)`
+        tr("grantSuccess") ||
+          `Successfully granted ETB ${transferAmount.toLocaleString()} withdrawal eligibility for ${payoutMerchant.shopName}!`
       );
-
-      // Redirect directly to Chapa checkout
-      if (data.checkoutUrl) {
-        setTimeout(() => {
-          window.location.href = data.checkoutUrl;
-        }, 600);
-      } else {
-        toast.info("Chapa checkout URL generated.");
-        setPayoutMerchant(null);
-        fetchMerchants();
-      }
+      setPayoutMerchant(null);
+      setTransferAmount(0);
+      setTransferNotes("");
+      fetchMerchants();
     } catch (err: any) {
-      toast.error(err.message || "Payout transfer failed");
+      toast.error(err.message || "Failed to grant withdrawal clearance");
+    } finally {
       setIsTransferring(false);
     }
   };
@@ -510,86 +532,86 @@ export function AdminSellersSuppliers() {
       </div>
 
       {/* Overview Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Card 1: Total Merchants */}
-        <div className={`p-4 rounded-2xl border ${cardBg} relative overflow-hidden backdrop-blur-xl`}>
+        <div className={`p-2.5 sm:p-3 rounded-xl border ${cardBg} relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md`}>
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium ${textMuted}`}>
+            <span className={`text-[10.5px] sm:text-[11px] font-medium ${textMuted} truncate`}>
               {tr("totalRegisteredVendors")}
             </span>
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
-              <Users className="h-4 w-4" />
+            <div className="p-1 sm:p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">
+              <Users className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className={`text-2xl font-bold font-mono ${textHeading}`}>
+          <div className="mt-1 sm:mt-1.5 flex items-baseline gap-1.5">
+            <span className={`text-base sm:text-lg font-bold font-mono ${textHeading}`}>
               {summary.totalMerchants}
             </span>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[10px] text-zinc-400">
               ({summary.sellersCount} {tr("sellersCount")} · {summary.suppliersCount} {tr("suppliersCount")})
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-indigo-400">
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
             {tr("liveMerchantsInDb")}
           </p>
         </div>
 
-        {/* Card 2: Real Product Gross Sales from DB */}
-        <div className={`p-4 rounded-2xl border ${cardBg} relative overflow-hidden backdrop-blur-xl`}>
+        {/* Card 2: Gross Sales */}
+        <div className={`p-2.5 sm:p-3 rounded-xl border ${cardBg} relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md`}>
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium ${textMuted}`}>
+            <span className={`text-[10.5px] sm:text-[11px] font-medium ${textMuted} truncate`}>
               {tr("grossSalesDb")}
             </span>
-            <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400">
-              <TrendingUp className="h-4 w-4" />
+            <div className="p-1 sm:p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 shrink-0">
+              <TrendingUp className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-3">
-            <span className="text-2xl font-bold font-mono text-cyan-400">
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-cyan-400">
               ETB {summary.totalGrossSales.toLocaleString()}
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-cyan-300/80">
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
             {tr("exactSubtotalProducts")}
           </p>
         </div>
 
         {/* Card 3: Platform Commission (3.5%) */}
-        <div className={`p-4 rounded-2xl border ${cardBg} relative overflow-hidden backdrop-blur-xl`}>
+        <div className={`p-2.5 sm:p-3 rounded-xl border ${cardBg} relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md`}>
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium ${textMuted}`}>
+            <span className={`text-[10.5px] sm:text-[11px] font-medium ${textMuted} truncate`}>
               {tr("commissionPaid")}
             </span>
-            <div className="p-2 rounded-xl bg-violet-500/10 text-violet-400">
-              <Percent className="h-4 w-4" />
+            <div className="p-1 sm:p-1.5 rounded-lg bg-violet-500/10 text-violet-400 shrink-0">
+              <Percent className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-3">
-            <span className="text-2xl font-bold font-mono text-violet-400">
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-violet-400">
               ETB {summary.totalCommission.toLocaleString()}
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-violet-300/80">
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
             {tr("takeRateDeducted")}
           </p>
         </div>
 
-        {/* Card 4: Available Payout Vault */}
-        <div className={`p-4 rounded-2xl border ${cardBg} relative overflow-hidden backdrop-blur-xl`}>
+        {/* Card 4: Available Balance */}
+        <div className={`p-2.5 sm:p-3 rounded-xl border ${cardBg} relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md`}>
           <div className="flex items-center justify-between">
-            <span className={`text-xs font-medium ${textMuted}`}>
+            <span className={`text-[10.5px] sm:text-[11px] font-medium ${textMuted} truncate`}>
               {tr("netAvailableVault")}
             </span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
-              <Wallet className="h-4 w-4" />
+            <div className="p-1 sm:p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
+              <Wallet className="h-3.5 w-3.5" />
             </div>
           </div>
-          <div className="mt-3">
-            <span className="text-2xl font-bold font-mono text-emerald-400">
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-emerald-400">
               ETB {summary.totalAvailablePayout.toLocaleString()}
             </span>
           </div>
-          <p className="mt-1 text-[11px] text-emerald-300/80">
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
             {tr("readyToDisburse")}
           </p>
         </div>
@@ -864,25 +886,50 @@ export function AdminSellersSuppliers() {
                             <div
                               className="absolute right-2 mt-2 w-60 rounded-2xl border border-white/15 bg-[#121829] p-2 shadow-2xl shadow-black/90 z-50 text-left text-xs text-zinc-200 animate-in fade-in zoom-in-95"
                             >
-                              {/* Option 1: Transfer Payout via Chapa (Primary Action) */}
+                              {/* Option 1: Grant Withdrawal Clearance (Primary Action) */}
                               <button
                                 type="button"
-                                onClick={() => handleOpenPayout(merchant)}
+                                onClick={() => {
+                                  setActiveMenuId(null);
+                                  setPayoutMerchant(merchant);
+                                  const suggest =
+                                    merchant.pendingRequestAmount > 0
+                                      ? merchant.pendingRequestAmount
+                                      : merchant.deliveredNet > 0
+                                      ? merchant.deliveredNet
+                                      : merchant.escrowLocked;
+                                  setTransferAmount(suggest);
+                                  setIsDeliveryConfirmed(true);
+                                }}
                                 className={`flex items-center gap-2.5 w-full px-3 py-2.5 rounded-xl font-semibold transition-all cursor-pointer ${
-                                  isReady
+                                  merchant.hasPendingRequest
+                                    ? "bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 shadow-md shadow-amber-500/20"
+                                    : merchant.deliveredOrdersCount > 0
                                     ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border border-emerald-500/30 shadow-md shadow-emerald-500/20"
                                     : "text-zinc-300 hover:bg-white/5"
                                 }`}
                               >
-                                <Send className="h-4 w-4 text-emerald-400 shrink-0" />
+                                <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
                                 <div className="text-left">
                                   <div className="text-emerald-300 font-bold">
-                                    {tr("transferPayout")}
+                                    {tr("grantWithdrawal")}
                                   </div>
                                   <div className="text-[10px] text-zinc-400 font-mono">
-                                    ETB {merchant.availableBalance.toLocaleString()} {tr("availablePayout")}
+                                    {merchant.hasPendingRequest
+                                      ? `ETB ${merchant.pendingRequestAmount.toLocaleString()} ${tr("pendingRequestBadge")}`
+                                      : `${merchant.deliveredOrdersCount} ${tr("deliveredOrdersCount")}`}
                                   </div>
                                 </div>
+                              </button>
+
+                              {/* Option 2: View Withdrawal & Grant History */}
+                              <button
+                                type="button"
+                                onClick={() => handleOpenHistory(merchant)}
+                                className="flex items-center gap-2.5 w-full px-3 py-2 rounded-xl hover:bg-white/5 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                              >
+                                <Clock className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                                <span>{tr("viewHistory")}</span>
                               </button>
 
                               <div className="my-1 border-t border-white/10" />
@@ -1078,7 +1125,7 @@ export function AdminSellersSuppliers() {
         </div>
       )}
 
-      {/* ── Transfer Payout Modal (Fully Scrollable on any device) ── */}
+      {/* ── Grant Withdrawal Clearance Modal (Delivery Verification) ── */}
       {payoutMerchant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto animate-in fade-in">
           <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col rounded-2xl border border-white/15 bg-[#0f172a] shadow-2xl text-zinc-100 my-auto animate-in zoom-in-95 overflow-hidden">
@@ -1086,10 +1133,10 @@ export function AdminSellersSuppliers() {
             <div className="p-5 border-b border-white/10 flex items-start justify-between bg-[#131b31] shrink-0">
               <div>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                  {payoutMerchant.role} PAYOUT DISBURSEMENT
+                  {payoutMerchant.role} {tr("grantWithdrawal")}
                 </span>
                 <h3 className="text-lg font-bold text-white mt-1">
-                  {tr("modalTransferTitle")}
+                  {tr("modalGrantTitle")}
                 </h3>
                 <p className="text-xs text-zinc-400 mt-0.5">
                   {tr("beneficiaryMerchant")} <span className="font-semibold text-white">{payoutMerchant.shopName}</span> (
@@ -1106,61 +1153,63 @@ export function AdminSellersSuppliers() {
             </div>
 
             {/* Scrollable Modal Content Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5 scrollbar-thin">
-              {/* Bank Destination Card */}
-              <div className="p-4 rounded-xl border border-indigo-500/30 bg-indigo-500/10 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-indigo-300 font-semibold flex items-center gap-1.5">
-                    <Landmark className="h-4 w-4 text-indigo-400" />
-                    {tr("payoutDestination")}
-                  </span>
-                  <span className="text-[11px] text-zinc-300 font-mono">
-                    {tr("phoneNumber")}: {payoutMerchant.phoneNumber}
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4 scrollbar-thin">
+              {/* Delivery Gating Notice */}
+              <div className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 text-xs text-indigo-200 leading-relaxed">
+                {tr("modalGrantSubtitle")}
+              </div>
+
+              {/* Pending Request Alert */}
+              {payoutMerchant.hasPendingRequest && (
+                <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/15 flex items-center justify-between text-xs text-amber-200">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+                    <span>
+                      {tr("pendingWithdrawalRequest")}: <strong>ETB {payoutMerchant.pendingRequestAmount.toLocaleString()}</strong>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTransferAmount(payoutMerchant.pendingRequestAmount)}
+                    className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 cursor-pointer"
+                  >
+                    Match Request
+                  </button>
+                </div>
+              )}
+
+              {/* Delivery Status Summary Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                <div className="p-2.5 rounded-xl border border-white/10 bg-black/40">
+                  <span className="text-[10px] text-zinc-400 block">{tr("deliveredOrdersCount")}</span>
+                  <span className="font-mono font-bold text-emerald-400 text-sm">
+                    {payoutMerchant.deliveredOrdersCount} / {payoutMerchant.fulfilledOrdersCount}
                   </span>
                 </div>
-                <div className="text-sm font-bold text-white">
-                  {payoutMerchant.bankName}
+                <div className="p-2.5 rounded-xl border border-white/10 bg-black/40">
+                  <span className="text-[10px] text-zinc-400 block">{tr("deliveredNetSales")}</span>
+                  <span className="font-mono font-bold text-cyan-400 text-sm">
+                    ETB {payoutMerchant.deliveredNet.toLocaleString()}
+                  </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
-                  <span className="font-mono">Account: {payoutMerchant.bankAccountNumber}</span>
-                  <span>Holder: {payoutMerchant.bankAccountHolderName}</span>
+                <div className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10">
+                  <span className="text-[10px] text-amber-300 block">{tr("escrowLocked")}</span>
+                  <span className="font-mono font-bold text-amber-300 text-sm">
+                    ETB {payoutMerchant.escrowLocked.toLocaleString()}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+                  <span className="text-[10px] text-emerald-300 block">Current Withdrawable</span>
+                  <span className="font-mono font-bold text-emerald-400 text-sm">
+                    ETB {payoutMerchant.availableBalance.toLocaleString()}
+                  </span>
                 </div>
               </div>
 
-              {/* Comprehensive Sales & Commission Statement Card */}
-              <div className="space-y-2">
-                <span className="text-xs font-semibold text-zinc-300 block">
-                  {tr("modalTransferSubtitle")}
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                  <div className="p-3 rounded-xl border border-white/10 bg-black/40">
-                    <span className="text-zinc-400 block text-[11px]">{tr("grossSalesDb")}</span>
-                    <span className="font-mono font-bold text-cyan-400 text-sm">
-                      ETB {payoutMerchant.grossSales.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-zinc-500 block">{tr("exactSubtotalProducts")}</span>
-                  </div>
-                  <div className="p-3 rounded-xl border border-white/10 bg-black/40">
-                    <span className="text-zinc-400 block text-[11px]">{tr("commissionPaid")}</span>
-                    <span className="font-mono font-bold text-violet-400 text-sm">
-                      -ETB {payoutMerchant.platformCommission.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-zinc-500 block">{tr("takeRateDeducted")}</span>
-                  </div>
-                  <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
-                    <span className="text-emerald-300 block text-[11px]">{tr("availableBalanceInDb")}</span>
-                    <span className="font-mono font-bold text-emerald-400 text-sm">
-                      ETB {payoutMerchant.availableBalance.toLocaleString()}
-                    </span>
-                    <span className="text-[10px] text-emerald-300/80 block">{tr("readyToDisburse")}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Transfer Amount Input Box */}
+              {/* Grant Amount Input Box */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-zinc-200">
-                  {tr("enterPayoutAmount")}
+                  {tr("grantAmount")}
                 </label>
                 <div className="relative">
                   <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-400">
@@ -1178,69 +1227,54 @@ export function AdminSellersSuppliers() {
                 </div>
 
                 {/* Quick Shortcuts */}
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setTransferAmount(payoutMerchant.availableBalance)}
-                    className="px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-mono font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
-                  >
-                    {tr("shortcut100")} (ETB {payoutMerchant.availableBalance.toLocaleString()})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTransferAmount(Math.round((payoutMerchant.availableBalance / 2) * 100) / 100)
-                    }
-                    className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-xs font-mono font-medium text-zinc-300 hover:bg-white/10 transition-all cursor-pointer"
-                  >
-                    {tr("shortcut50")}
-                  </button>
-                </div>
-              </div>
-
-              {/* Dynamic Remaining Balance Preview Box */}
-              <div className="p-4 rounded-xl border border-cyan-500/30 bg-cyan-500/10 flex items-center justify-between">
-                <div>
-                  <span className="text-xs text-cyan-200 font-semibold block">
-                    {tr("remainingBalanceAfter")}
-                  </span>
-                  <span className="text-[11px] text-zinc-400">
-                    (Available ETB {payoutMerchant.availableBalance.toLocaleString()} - Transfer ETB {transferAmount.toLocaleString()})
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono font-bold text-base text-cyan-300">
-                    ETB {remainingBalance.toLocaleString()}
-                  </span>
-                  <span className="text-[10px] text-zinc-400 block">{tr("willRemainInDb")}</span>
+                <div className="flex items-center gap-2 pt-1 flex-wrap">
+                  {payoutMerchant.deliveredNet > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTransferAmount(payoutMerchant.deliveredNet)}
+                      className="px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-mono font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-all cursor-pointer"
+                    >
+                      {tr("grantAllDelivered")} (ETB {payoutMerchant.deliveredNet.toLocaleString()})
+                    </button>
+                  )}
+                  {payoutMerchant.escrowLocked > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTransferAmount(payoutMerchant.escrowLocked)}
+                      className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 text-xs font-mono font-medium text-zinc-300 hover:bg-white/10 transition-all cursor-pointer"
+                    >
+                      Full Escrow (ETB {payoutMerchant.escrowLocked.toLocaleString()})
+                    </button>
+                  )}
                 </div>
               </div>
 
               {/* Transfer Notes */}
               <div>
                 <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  {tr("disbursementMemo")}
+                  Clearance Audit Notes
                 </label>
                 <input
                   type="text"
                   value={transferNotes}
                   onChange={(e) => setTransferNotes(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-white/10 bg-black/40 text-xs text-white outline-none focus:border-indigo-500"
-                  placeholder={tr("memoPlaceholder")}
+                  placeholder="e.g. Admin verified delivery receipt to customer"
                 />
               </div>
 
-              {/* Security & Verification Assurance Badge */}
-              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-start gap-2.5 text-xs text-zinc-200">
-                <Info className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <span className="font-semibold text-white block">
-                    {tr("securityNoticeTitle")}
-                  </span>
-                  <p className="text-[11px] text-emerald-200/90 leading-relaxed">
-                    {tr("securityNoticeDesc")}
-                  </p>
-                </div>
+              {/* Mandatory Delivery Verification Checkbox */}
+              <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 flex items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  id="confirmDelivery"
+                  checked={isDeliveryConfirmed}
+                  onChange={(e) => setIsDeliveryConfirmed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded accent-emerald-500 cursor-pointer"
+                />
+                <label htmlFor="confirmDelivery" className="text-xs text-zinc-200 cursor-pointer font-medium leading-relaxed">
+                  {tr("confirmDeliveryCheckbox")}
+                </label>
               </div>
             </div>
 
@@ -1256,25 +1290,316 @@ export function AdminSellersSuppliers() {
               </button>
               <button
                 type="button"
-                onClick={handleExecutePayout}
-                disabled={isTransferring || transferAmount <= 0}
+                onClick={handleExecuteGrant}
+                disabled={isTransferring || transferAmount <= 0 || !isDeliveryConfirmed}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 disabled:opacity-50 transition-all cursor-pointer"
               >
                 {isTransferring ? (
                   <>
                     <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>{tr("connectingToChapa")}</span>
+                    <span>Granting Clearance...</span>
                   </>
                 ) : (
                   <>
-                    <Send className="h-4 w-4" />
+                    <ShieldCheck className="h-4 w-4" />
                     <span>
-                      {tr("authorizeOnChapa")} (ETB {transferAmount.toLocaleString()})
+                      Grant Clearance (ETB {transferAmount.toLocaleString()})
                     </span>
                   </>
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Merchant Withdrawal & Grant History Modal ── */}
+      {historyMerchant && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in"
+          onClick={() => setHistoryMerchant(null)}
+        >
+          <div
+            className="relative w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl border border-white/15 bg-[#0f1523] shadow-2xl text-zinc-100 p-5 sm:p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between border-b border-white/10 pb-3">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-base font-bold text-white flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-cyan-400" />
+                    {tr("modalHistoryTitle")}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    {historyMerchant.role}
+                  </span>
+                </div>
+                <p className="text-xs text-zinc-400 mt-1">
+                  {historyMerchant.shopName} ({historyMerchant.fullName}) • {historyMerchant.phoneNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryMerchant(null)}
+                className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Financial Overview Badges */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10">
+                <div className="text-[10px] text-indigo-300 font-medium">Admin Granted</div>
+                <div className="text-base font-bold font-mono text-white mt-0.5">
+                  ETB {historyMerchant.adminGrantedBalance.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10">
+                <div className="text-[10px] text-cyan-300 font-medium">Total Withdrawn</div>
+                <div className="text-base font-bold font-mono text-white mt-0.5">
+                  ETB {historyMerchant.totalPaidOut.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+                <div className="text-[10px] text-emerald-300 font-medium">Available to Withdraw</div>
+                <div className="text-base font-bold font-mono text-emerald-400 mt-0.5">
+                  ETB {historyMerchant.availableBalance.toLocaleString()}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10">
+                <div className="text-[10px] text-amber-300 font-medium">Escrow Locked</div>
+                <div className="text-base font-bold font-mono text-amber-400 mt-0.5">
+                  ETB {historyMerchant.escrowLocked.toLocaleString()}
+                </div>
+              </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex items-center gap-2 border-b border-white/10 pb-2">
+              <button
+                type="button"
+                onClick={() => setHistoryTab("withdrawals")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  historyTab === "withdrawals"
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Wallet className="h-3.5 w-3.5" />
+                <span>{tr("tabWithdrawals")}</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/10">
+                  {merchantHistory?.withdrawals.length || 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHistoryTab("grants")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  historyTab === "grants"
+                    ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{tr("tabGrants")}</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/10">
+                  {merchantHistory?.grants.length || 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHistoryTab("requests")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  historyTab === "requests"
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                <span>{tr("tabRequests")}</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/10">
+                  {merchantHistory?.requests.length || 0}
+                </span>
+              </button>
+            </div>
+
+            {/* Tab Contents */}
+            {isLoadingHistory ? (
+              <div className="py-12 text-center text-zinc-400 space-y-2">
+                <RefreshCw className="h-6 w-6 animate-spin text-cyan-400 mx-auto" />
+                <p className="text-xs">Loading transaction history...</p>
+              </div>
+            ) : historyTab === "withdrawals" ? (
+              <div className="space-y-2">
+                {(!merchantHistory || merchantHistory.withdrawals.length === 0) ? (
+                  <div className="py-8 text-center text-xs text-zinc-500">
+                    {tr("noHistoryFound")}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-white/10 bg-white/[0.02] text-[10.5px] font-bold text-zinc-400 uppercase">
+                          <th className="py-2.5 px-3">{tr("colDateTime")}</th>
+                          <th className="py-2.5 px-3">{tr("colTxRef")}</th>
+                          <th className="py-2.5 px-3">{tr("colBankDestination")}</th>
+                          <th className="py-2.5 px-3 text-right">{tr("colWithdrawnAmount")}</th>
+                          <th className="py-2.5 px-3 text-right">{tr("colRemainingBalance")}</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {merchantHistory.withdrawals.map((w) => (
+                          <tr key={w.id || w.txRef} className="hover:bg-white/[0.02]">
+                            <td className="py-2.5 px-3 text-zinc-300">
+                              {new Date(w.createdAt).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[11px] text-cyan-300">
+                              {w.txRef}
+                            </td>
+                            <td className="py-2.5 px-3 text-zinc-200">
+                              <div>{w.destination}</div>
+                              {w.accountNumber && (
+                                <div className="text-[10px] text-zinc-500 font-mono">
+                                  {w.accountNumber}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-cyan-300">
+                              ETB {Number(w.amount).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                              ETB {Number(w.remainingBalance || 0).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                <CheckCircle2 className="h-3 w-3" /> Completed
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : historyTab === "grants" ? (
+              <div className="space-y-2">
+                {(!merchantHistory || merchantHistory.grants.length === 0) ? (
+                  <div className="py-8 text-center text-xs text-zinc-500">
+                    {tr("noHistoryFound")}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-white/10 bg-white/[0.02] text-[10.5px] font-bold text-zinc-400 uppercase">
+                          <th className="py-2.5 px-3">{tr("colDateTime")}</th>
+                          <th className="py-2.5 px-3">{tr("colTxRef")}</th>
+                          <th className="py-2.5 px-3 text-right">{tr("colGrantedAmount")}</th>
+                          <th className="py-2.5 px-3">Notes / Purpose</th>
+                          <th className="py-2.5 px-3 text-center">Delivery Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {merchantHistory.grants.map((g) => (
+                          <tr key={g.id || g.txRef} className="hover:bg-white/[0.02]">
+                            <td className="py-2.5 px-3 text-zinc-300">
+                              {new Date(g.createdAt).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 font-mono text-[11px] text-indigo-300">
+                              {g.txRef}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                              ETB {Number(g.amount).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-zinc-400 text-[11px]">
+                              {g.notes || "Admin delivery verified clearance"}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                <ShieldCheck className="h-3 w-3" /> Verified
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {(!merchantHistory || merchantHistory.requests.length === 0) ? (
+                  <div className="py-8 text-center text-xs text-zinc-500">
+                    {tr("noHistoryFound")}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-white/10 bg-white/[0.02] text-[10.5px] font-bold text-zinc-400 uppercase">
+                          <th className="py-2.5 px-3">{tr("colDateTime")}</th>
+                          <th className="py-2.5 px-3 text-right">Requested Amount</th>
+                          <th className="py-2.5 px-3">Destination</th>
+                          <th className="py-2.5 px-3 text-center">Status</th>
+                          <th className="py-2.5 px-3 text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {merchantHistory.requests.map((r) => (
+                          <tr key={r.id || r.txRef} className="hover:bg-white/[0.02]">
+                            <td className="py-2.5 px-3 text-zinc-300">
+                              {new Date(r.createdAt).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-bold text-amber-400">
+                              ETB {Number(r.amount).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 px-3 text-zinc-200">
+                              {r.destination || "Telebirr"}
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border ${
+                                  r.status === "GRANTED"
+                                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                    : "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                                }`}
+                              >
+                                {r.status}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-center">
+                              {r.status === "REQUESTED" && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHistoryMerchant(null);
+                                    setPayoutMerchant(historyMerchant);
+                                    setTransferAmount(Number(r.amount));
+                                    setIsDeliveryConfirmed(true);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/40 transition-all cursor-pointer"
+                                >
+                                  Grant This
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

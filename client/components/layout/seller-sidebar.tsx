@@ -22,6 +22,7 @@ import {
 import { useSellerUIStore, SellerTab } from "@/store/ui-store";
 import { useAuthStore } from "@/store/auth-store";
 import { usePlatformStore } from "@/store/platform-store";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 import { toast } from "sonner";
 
 interface NavItem {
@@ -39,6 +40,7 @@ interface NavGroup {
 
 export function SellerSidebar() {
   const router = useRouter();
+  const { tr } = useSellerTranslation();
   const { user, logout } = useAuthStore();
   const { settings } = usePlatformStore();
   const {
@@ -55,27 +57,27 @@ export function SellerSidebar() {
 
   const handleLogout = () => {
     logout();
-    toast.success("Logged out from merchant console");
+    toast.success(tr("loggedOutToast"));
     router.push("/login");
   };
 
   const navGroups: NavGroup[] = [
     {
-      title: "Store Performance",
+      title: tr("navGroupPerformance"),
       items: [
         {
           id: "overview",
-          label: "Dashboard & Sales",
+          label: tr("navOverview"),
           icon: LayoutDashboard,
         },
       ],
     },
     {
-      title: "Wholesale Sourcing",
+      title: tr("navGroupSourcing"),
       items: [
         {
           id: "wholesale-sourcing",
-          label: "Buy Wholesale Cargo",
+          label: tr("navWholesaleSourcing"),
           icon: Boxes,
           badge: "B2B",
           badgeColor: "bg-indigo-500/25 text-indigo-300 border-indigo-500/35",
@@ -83,55 +85,55 @@ export function SellerSidebar() {
       ],
     },
     {
-      title: "Catalog & Stock",
+      title: tr("navGroupCatalog"),
       items: [
         {
           id: "products",
-          label: "My Products",
+          label: tr("navProducts"),
           icon: Package,
           badge: lowStockCount,
           badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
         },
         {
           id: "add-product",
-          label: "Add New Item",
+          label: tr("navAddProduct"),
           icon: PlusCircle,
         },
       ],
     },
     {
-      title: "Orders & Fulfillment",
+      title: tr("navGroupOrders"),
       items: [
         {
           id: "orders",
-          label: "Orders & Dispatch",
+          label: tr("navOrders"),
           icon: ShoppingCart,
           badge: unreadOrdersCount,
           badgeColor: "bg-cyan-500/20 text-cyan-300 border-cyan-500/30",
         },
         {
           id: "payouts",
-          label: "Escrow & Payouts",
+          label: tr("navPayouts"),
           icon: Wallet,
         },
       ],
     },
     {
-      title: "Reputation & Profile",
+      title: tr("navGroupReputation"),
       items: [
         {
           id: "subscriptions",
-          label: "Store Subscription",
+          label: tr("navSubscriptions"),
           icon: Sparkles,
         },
         {
           id: "reviews",
-          label: "Buyer Reviews",
+          label: tr("navReviews"),
           icon: Star,
         },
         {
           id: "settings",
-          label: "Store Settings",
+          label: tr("navSettings"),
           icon: Settings,
         },
       ],
@@ -181,12 +183,12 @@ export function SellerSidebar() {
                     {settings.platformName}
                   </span>
                   <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[9px] font-bold text-indigo-300 border border-indigo-500/30">
-                    SELLER
+                    {tr("sellerRoleBadge")}
                   </span>
                 </div>
                 <p className="text-[10px] text-zinc-400 truncate leading-none mt-1 flex items-center gap-1">
                   <BadgeCheck className="h-3 w-3 text-emerald-400 shrink-0" />
-                  <span>Verified Merchant</span>
+                  <span>{tr("verifiedMerchantBadge")}</span>
                 </p>
               </div>
             )}
@@ -195,7 +197,7 @@ export function SellerSidebar() {
           {/* Desktop Collapse Button */}
           <button
             onClick={toggleSidebar}
-            title={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isSidebarCollapsed ? tr("expandSidebar") : tr("collapseSidebar")}
             className="hidden md:flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
           >
             {isSidebarCollapsed ? (
@@ -230,7 +232,7 @@ export function SellerSidebar() {
                 <span className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-600 text-white text-[10px]">
                   B2B
                 </span>
-                <span className="truncate">Source Wholesale Cargo</span>
+                <span className="truncate">{tr("sourceWholesaleCargoBtn")}</span>
               </div>
               <ChevronRight className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
             </button>
@@ -240,7 +242,7 @@ export function SellerSidebar() {
                 setActiveTab("wholesale-sourcing");
                 setMobileSidebarOpen(false);
               }}
-              title="Buy Wholesale Cargo (B2B Sourcing)"
+              title={tr("buyWholesaleCargoBtn")}
               className="flex w-full justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 p-2 text-indigo-300 hover:bg-indigo-500/25 transition-all cursor-pointer"
             >
               <Boxes className="h-4 w-4" />
@@ -316,20 +318,20 @@ export function SellerSidebar() {
             >
               <div>
                 <span className="text-[10px] text-zinc-400 uppercase font-mono">
-                  Available Payout
+                  {tr("cardAvailablePayoutTitle")}
                 </span>
                 <p className="font-bold font-mono text-cyan-300 text-xs">
                   ETB {availablePayout.toLocaleString()}
                 </p>
               </div>
               <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-400 text-[10px]">
-                Ready
+                {tr("readyStatus")}
               </span>
             </div>
           ) : (
             <button
               onClick={() => setActiveTab("payouts")}
-              title={`Available: ETB ${availablePayout.toLocaleString()}`}
+              title={`${tr("cardAvailablePayoutTitle")}: ETB ${availablePayout.toLocaleString()}`}
               className="flex w-full justify-center rounded-xl p-2.5 text-indigo-400 hover:bg-white/[0.06] transition-colors cursor-pointer"
             >
               <Wallet className="h-4 w-4" />
@@ -360,7 +362,7 @@ export function SellerSidebar() {
             {(!isSidebarCollapsed || isMobileSidebarOpen) && (
               <button
                 onClick={handleLogout}
-                title="Log out"
+                title={tr("logoutBtn")}
                 className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-400 transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />

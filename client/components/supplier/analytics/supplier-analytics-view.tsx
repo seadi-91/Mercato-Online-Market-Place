@@ -125,7 +125,7 @@ export function SupplierAnalyticsView() {
     }
     const orderSum = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     const txSum = transactions
-      .filter((t) => t.status === "completed" || t.status === "cleared")
+      .filter((t) => (t.status as string) === "completed" || (t.status as string) === "cleared")
       .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
     return Math.max(orderSum, txSum);
   }, [orders, transactions, adminMerchantProfile]);
@@ -288,7 +288,7 @@ export function SupplierAnalyticsView() {
     });
     if (orders.length === 0 && transactions.length > 0) {
       transactions.forEach((tx) => {
-        if (tx.type === "order_payment" && tx.status !== "failed" && tx.status !== "refunded") {
+        if ((tx as any).type !== "payout" && tx.status !== "failed" && tx.status !== "refunded") {
           dataEvents.push({
             amt: Number(tx.amount) || 0,
             dateObj: tx.createdAt ? new Date(tx.createdAt) : new Date(),

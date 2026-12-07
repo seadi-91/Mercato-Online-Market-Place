@@ -15,6 +15,7 @@ import {
   CornerDownRight as CornerDownRightIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 interface ReviewItem {
   id: string;
@@ -71,6 +72,7 @@ const INITIAL_REVIEWS: ReviewItem[] = [
 ];
 
 export function SellerReviews() {
+  const { tr } = useSellerTranslation();
   const [reviews, setReviews] = useState<ReviewItem[]>(INITIAL_REVIEWS);
   const [selectedRatingFilter, setSelectedRatingFilter] = useState<number | "all">("all");
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -109,10 +111,10 @@ export function SellerReviews() {
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
             <StarIcon className="h-5 w-5 text-indigo-400" />
-            <span>Buyer Reviews & Store Reputation</span>
+            <span>{tr("reviewsTitle")}</span>
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Verified Ethiopian buyer feedback, ratings, and customer satisfaction metrics
+            {tr("reviewsSubtitle")}
           </p>
         </div>
 
@@ -137,13 +139,13 @@ export function SellerReviews() {
             </div>
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Merchant Rating</div>
+            <div className="text-xs font-bold text-white">{tr("cardMerchantRating")}</div>
             <div className="text-[11px] text-zinc-400 mt-0.5">
-              Based on {totalReviews} verified reviews
+              {tr("cardBasedOnReviews", { count: totalReviews })}
             </div>
             <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
               <CheckCircle2Icon className="h-3.5 w-3.5 shrink-0" />
-              <span>Verified Customer Feedback</span>
+              <span>{tr("badgeVerifiedFeedback")}</span>
             </div>
           </div>
         </div>
@@ -151,18 +153,18 @@ export function SellerReviews() {
         {/* Store Trust Badges */}
         <div className="rounded-2xl border border-white/[0.08] bg-[#0d121f] p-4 flex flex-col justify-center space-y-2.5 text-xs sm:col-span-2 shadow-xl">
           <div className="flex items-center justify-between">
-            <span className="text-zinc-400">Product Authenticity</span>
+            <span className="text-zinc-400">{tr("trustProductAuthenticity")}</span>
             <span className="font-semibold text-emerald-400 flex items-center gap-1">
               <CheckCircle2Icon className="h-3.5 w-3.5" />
-              <span>100% Genuine Verified</span>
+              <span>{tr("trustAuthenticVerified")}</span>
             </span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-zinc-400">Escrow Release Policy</span>
-            <span className="font-semibold text-cyan-400">Physical Inspection on Delivery</span>
+            <span className="text-zinc-400">{tr("trustEscrowPolicy")}</span>
+            <span className="font-semibold text-cyan-400">{tr("trustPhysicalInspection")}</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-zinc-400">Courier Dispatch Hub</span>
+            <span className="text-zinc-400">{tr("trustDispatchHub")}</span>
             <span className="font-semibold text-indigo-300">Addis Ababa Metropolitan Area</span>
           </div>
         </div>
@@ -179,7 +181,7 @@ export function SellerReviews() {
               : "bg-white/[0.04] text-zinc-400 hover:text-white"
           }`}
         >
-          All Reviews ({reviews.length})
+          {tr("filterAllReviews", { count: reviews.length })}
         </button>
 
         {[5, 4, 3, 2, 1].map((r) => {
@@ -207,7 +209,7 @@ export function SellerReviews() {
       {filteredReviews.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/10 bg-[#0d121f] p-10 text-center text-xs text-zinc-400">
           <StarIcon className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-white">No Reviews Match This Rating</p>
+          <p className="text-sm font-semibold text-white">{tr("emptyNoMatchingReviews")}</p>
           <p className="text-[11px] text-zinc-500 mt-1 max-w-sm mx-auto">
             Try switching to &quot;All Reviews&quot; to inspect all customer feedback.
           </p>
@@ -230,7 +232,7 @@ export function SellerReviews() {
                       <span className="text-xs font-bold text-white">{rev.author}</span>
                       {rev.verifiedBuyer && (
                         <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.2 text-[9px] font-bold text-emerald-300">
-                          Verified Buyer
+                          {tr("verifiedBuyer")}
                         </span>
                       )}
                     </div>
@@ -269,7 +271,7 @@ export function SellerReviews() {
                 <div className="rounded-xl bg-indigo-500/[0.06] border border-indigo-500/20 p-3 text-xs space-y-1">
                   <span className="text-indigo-400 font-bold flex items-center gap-1.5 text-[11px]">
                     <Reply className="h-3 w-3" />
-                    <span>Your Merchant Response:</span>
+                    <span>{tr("merchantReply")}</span>
                   </span>
                   <p className="text-zinc-300 text-xs pl-4">{rev.merchantReply}</p>
                 </div>
@@ -285,7 +287,7 @@ export function SellerReviews() {
                         onChange={(e) =>
                           setReplyInputs({ ...replyInputs, [rev.id]: e.target.value })
                         }
-                        placeholder="Write a polite response to this customer review..."
+                        placeholder={tr("placeholderReply")}
                         rows={2}
                         className="w-full rounded-xl border border-indigo-500/40 bg-[#090d16] p-2.5 text-xs text-white placeholder-zinc-500 outline-none focus:border-indigo-400"
                       />
@@ -303,7 +305,7 @@ export function SellerReviews() {
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold text-xs hover:bg-indigo-500 active:scale-95 transition-all cursor-pointer"
                         >
                           <SendIcon className="h-3 w-3" />
-                          <span>Publish Response</span>
+                          <span>{tr("btnSendReply")}</span>
                         </button>
                       </div>
                     </div>
@@ -314,7 +316,7 @@ export function SellerReviews() {
                       className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 cursor-pointer"
                     >
                       <Reply className="h-3 w-3" />
-                      <span>Reply to Buyer</span>
+                      <span>{tr("btnReply")}</span>
                     </button>
                   )}
                 </div>

@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { sellerService } from "@/services/seller/seller.service";
 import { useAuthStore } from "@/store";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 export interface SellerOrderItem {
   id: string;
@@ -42,6 +43,7 @@ export interface SellerOrderItem {
 }
 
 export function SellerOrders() {
+  const { tr } = useSellerTranslation();
   const user = useAuthStore((s) => s.user);
   const [orders, setOrders] = useState<SellerOrderItem[]>([]);
   const [search, setSearch] = useState("");
@@ -169,7 +171,7 @@ export function SellerOrders() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
               <ShoppingCart className="h-5 w-5 text-indigo-400" />
-              Incoming Orders & Escrow Handover
+              {tr("ordersTitle")}
             </h1>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border ${
@@ -180,17 +182,17 @@ export function SellerOrders() {
             >
               {isLiveConnected ? (
                 <>
-                  <Wifi className="h-2.5 w-2.5" /> Live Backend
+                  <Wifi className="h-2.5 w-2.5" /> {tr("liveBackendBadge")}
                 </>
               ) : (
                 <>
-                  <WifiOff className="h-2.5 w-2.5" /> Connecting...
+                  <WifiOff className="h-2.5 w-2.5" /> {tr("connectingBadge")}
                 </>
               )}
             </span>
           </div>
           <p className="text-xs text-zinc-400">
-            Fulfill store orders, generate courier handover OTPs, and release buyer funds into merchant wallet
+            {tr("ordersSubtitle")}
           </p>
         </div>
 
@@ -201,7 +203,7 @@ export function SellerOrders() {
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
-          <span>Refresh Orders</span>
+          <span>{tr("refreshBtn")}</span>
         </button>
       </div>
 
@@ -211,7 +213,7 @@ export function SellerOrders() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
           <input
             type="text"
-            placeholder="Search by order #, customer name or phone..."
+            placeholder={tr("topbarSearchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-lg bg-white/[0.04] border border-white/5 py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-zinc-500 focus:border-indigo-500/50 focus:outline-hidden"
@@ -220,10 +222,10 @@ export function SellerOrders() {
 
         <div className="flex items-center gap-1 overflow-x-auto text-[11px]">
           {[
-            { label: "All Orders", val: "ALL" },
-            { label: "Pickup Ready", val: "AWAITING_COURIER" },
-            { label: "In Transit", val: "IN_TRANSIT" },
-            { label: "Delivered", val: "DELIVERED" },
+            { label: tr("tabAllOrders"), val: "ALL" },
+            { label: tr("tabReadyForPickup"), val: "AWAITING_COURIER" },
+            { label: tr("tabInTransit"), val: "IN_TRANSIT" },
+            { label: tr("tabDelivered"), val: "DELIVERED" },
           ].map((tab) => (
             <button
               key={tab.val}
@@ -248,9 +250,9 @@ export function SellerOrders() {
             <div className="h-12 w-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-3">
               <ShoppingCart className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-white">No Customer Orders Yet</h3>
+            <h3 className="text-sm font-semibold text-white">{tr("emptyOrdersTitle")}</h3>
             <p className="mt-1 text-xs text-zinc-400 max-w-sm">
-              Incoming customer orders placed from your catalog will appear here in real time for fulfillment, courier handover, and escrow settlement.
+              {tr("emptyOrdersDesc")}
             </p>
           </div>
         ) : (
@@ -308,17 +310,17 @@ export function SellerOrders() {
 
                     {isReady && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 text-[10px] font-bold text-indigo-300 shrink-0">
-                        <Clock className="h-3 w-3" /> Ready
+                        <Clock className="h-3 w-3" /> {tr("readyStatus")}
                       </span>
                     )}
                     {isInTransit && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 px-2.5 py-0.5 text-[10px] font-bold text-cyan-300 shrink-0">
-                        <Truck className="h-3 w-3" /> In Transit
+                        <Truck className="h-3 w-3" /> {tr("tabInTransit")}
                       </span>
                     )}
                     {isDelivered && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 shrink-0">
-                        <CheckCircle2 className="h-3 w-3" /> Delivered
+                        <CheckCircle2 className="h-3 w-3" /> {tr("tabDelivered")}
                       </span>
                     )}
                   </div>
@@ -342,7 +344,7 @@ export function SellerOrders() {
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 text-[10.5px] font-bold hover:bg-indigo-600/30 active:scale-95 transition-all shrink-0"
                       >
                         <Phone className="h-3 w-3" />
-                        <span>Call</span>
+                        <span>{tr("btnCallCustomer")}</span>
                       </a>
                     )}
                   </div>
@@ -428,13 +430,13 @@ export function SellerOrders() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-white/[0.01] text-[11px] font-semibold text-zinc-400">
-                    <th className="py-2.5 px-3">Order Number & Date</th>
-                    <th className="py-2.5 px-3">Customer & Zone</th>
-                    <th className="py-2.5 px-3">Items Summary</th>
-                    <th className="py-2.5 px-3">Total Amount</th>
-                    <th className="py-2.5 px-3">Escrow Status</th>
-                    <th className="py-2.5 px-3">Fulfillment</th>
-                    <th className="py-2.5 px-3 text-right">Actions</th>
+                    <th className="py-2.5 px-3">{tr("tableThOrderDate")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThCustomerZone")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThItemsSummary")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThTotalAmount")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThEscrowStatus")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThFulfillment")}</th>
+                    <th className="py-2.5 px-3 text-right">{tr("tableThActions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05]">
@@ -475,12 +477,12 @@ export function SellerOrders() {
                         {order.escrowStatus === "HELD_IN_ESCROW" ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-400">
                             <Lock className="h-3.5 w-3.5 shrink-0" />
-                            In Escrow
+                            {tr("statusHeldInEscrow")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
                             <Unlock className="h-3.5 w-3.5 shrink-0" />
-                            Released
+                            {tr("statusReleased")}
                           </span>
                         )}
                       </td>
@@ -489,19 +491,19 @@ export function SellerOrders() {
                         {order.fulfillmentStatus === "AWAITING_COURIER" && (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-400">
                             <Clock className="h-3.5 w-3.5 shrink-0" />
-                            Ready for Pickup
+                            {tr("tabReadyForPickup")}
                           </span>
                         )}
                         {order.fulfillmentStatus === "IN_TRANSIT" && (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-400">
                             <Truck className="h-3.5 w-3.5 shrink-0" />
-                            Courier in Transit
+                            {tr("tabInTransit")}
                           </span>
                         )}
                         {order.fulfillmentStatus === "DELIVERED" && (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            Completed
+                            {tr("statusDeliveredEscrowSettled")}
                           </span>
                         )}
                       </td>

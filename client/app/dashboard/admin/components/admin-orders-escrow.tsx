@@ -109,7 +109,7 @@ const normalizeOrder = (order: any): AdminOrderRow => {
 
 export function AdminOrdersEscrow() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const { token, logout } = useAuthStore();
   const [activeSubTab, setActiveSubTab] = useState<"ORDERS" | "PAYOUTS">("ORDERS");
 
@@ -526,77 +526,77 @@ export function AdminOrdersEscrow() {
 
   return (
     <div className="space-y-3.5 animate-in fade-in duration-150">
-      {/* Overview Cards with Sleek Glowing Borders - Strictly 2 Column Grid */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
+      {/* Overview Cards with Standardized Compact Layout */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Total Orders */}
-        <div className="relative overflow-hidden rounded-xl border border-sky-500/30 bg-gradient-to-b from-sky-500/15 via-[#0d121f] to-[#0d121f] p-3 sm:p-4 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-sky-500/30 bg-gradient-to-b from-sky-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold text-zinc-300 text-xs sm:text-sm truncate">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
               {t("admin.overview.totalOrders", "Total Orders")}
             </span>
             <div className="rounded-lg bg-sky-500/20 p-1 sm:p-1.5 text-sky-300 shrink-0">
-              <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Package className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-1.5 text-base sm:text-2xl font-bold font-mono text-white truncate">
-            {orders.length} <span className="text-xs sm:text-sm font-normal text-zinc-400">Orders</span>
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white truncate">
+            {orders.length}
           </h3>
-          <p className="text-[10px] sm:text-xs text-sky-300 mt-0.5 truncate font-mono">
-            Volume: ETB {totalGmv.toLocaleString()}
+          <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 truncate font-mono">
+            ETB {totalGmv.toLocaleString()} Volume
           </p>
         </div>
 
         {/* Escrow Held Vault */}
-        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-3 sm:p-4 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold text-zinc-300 text-xs sm:text-sm truncate">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
               {t("admin.orders.escrowBalance", "Active Escrow")}
             </span>
             <div className="rounded-lg bg-emerald-500/20 p-1 sm:p-1.5 text-emerald-300 shrink-0">
-              <ShieldCheck className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <ShieldCheck className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-1.5 text-base sm:text-2xl font-bold font-mono text-emerald-400 truncate">
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-emerald-400 truncate">
             ETB {escrowHeld.toLocaleString()}
           </h3>
-          <p className="text-[10px] sm:text-xs text-emerald-300 mt-0.5 truncate">
-            {t("admin.orders.escrowFundsProtected", "Locked in vault")}
+          <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 truncate">
+            {t("admin.orders.escrowFundsProtected", "Protected in vault")}
           </p>
         </div>
 
         {/* Pending Merchant Payouts */}
-        <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-3 sm:p-4 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold text-zinc-300 text-xs sm:text-sm truncate">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
               Pending Payouts
             </span>
             <div className="rounded-lg bg-amber-500/20 p-1 sm:p-1.5 text-amber-300 shrink-0">
-              <DollarSign className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <DollarSign className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-1.5 text-base sm:text-2xl font-bold font-mono text-amber-400 truncate">
-            {pendingPayoutCount} <span className="text-xs sm:text-sm font-normal text-zinc-400">Pending</span>
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-amber-400 truncate">
+            {pendingPayoutCount}
           </h3>
-          <p className="text-[10px] sm:text-xs text-amber-300 mt-0.5 truncate">
-            Awaiting bank disbursement
+          <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 truncate">
+            Awaiting disbursement
           </p>
         </div>
 
         {/* Platform Fee Captured */}
-        <div className="relative overflow-hidden rounded-xl border border-indigo-500/30 bg-gradient-to-b from-indigo-500/15 via-[#0d121f] to-[#0d121f] p-3 sm:p-4 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-indigo-500/30 bg-gradient-to-b from-indigo-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-semibold text-zinc-300 text-xs sm:text-sm truncate">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
               Commission (3.5%)
             </span>
             <div className="rounded-lg bg-indigo-500/20 p-1 sm:p-1.5 text-indigo-300 shrink-0">
-              <Receipt className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Receipt className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-1.5 text-base sm:text-2xl font-bold font-mono text-white truncate">
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white truncate">
             ETB {Math.round(totalGmv * 0.035).toLocaleString()}
           </h3>
-          <p className="text-[10px] sm:text-xs text-indigo-300 mt-0.5 truncate">
-            Automated marketplace revenue
+          <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 truncate">
+            Marketplace revenue
           </p>
         </div>
       </div>
@@ -666,7 +666,7 @@ export function AdminOrdersEscrow() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-8 rounded-lg border border-white/10 bg-[#141b2d] px-2.5 text-xs text-zinc-200 outline-none focus:border-indigo-500 cursor-pointer"
               >
-                <option value="ALL">All Order States (ሁሉንም)</option>
+                <option value="ALL">{language === "am" ? "ሁሉም ሁኔታዎች" : "All Order States"}</option>
                 <option value="PENDING">Pending Payment</option>
                 <option value="CONFIRMED">Confirmed</option>
                 <option value="PROCESSING">Processing</option>
@@ -682,9 +682,9 @@ export function AdminOrdersEscrow() {
                 onChange={(e) => setAssignmentFilter(e.target.value)}
                 className="h-8 rounded-lg border border-white/10 bg-[#141b2d] px-2.5 text-xs text-zinc-200 outline-none focus:border-indigo-500 cursor-pointer"
               >
-                <option value="ALL">All Couriers / Dispatch (ሁሉንም)</option>
-                <option value="UNASSIGNED">Unassigned Only (አልተመደበም)</option>
-                <option value="ASSIGNED">Assigned Only (የተመደቡ)</option>
+                <option value="ALL">{language === "am" ? "ሁሉም አሽከርካሪዎች" : "All Couriers / Dispatch"}</option>
+                <option value="UNASSIGNED">{language === "am" ? "ያልተመደቡ ብቻ" : "Unassigned Only"}</option>
+                <option value="ASSIGNED">{language === "am" ? "የተመደቡ ብቻ" : "Assigned Only"}</option>
                 {riders.map((r) => (
                   <option key={r.id} value={r.id}>
                     Driver: {r.name} ({r.plateNumber})
@@ -716,7 +716,7 @@ export function AdminOrdersEscrow() {
             <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
               <span className="flex items-center gap-1.5 text-zinc-300">
                 <span>←</span>
-                <span>ወደ ጎን ያሸብልሉ (Swipe horizontally to view full table)</span>
+                <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view full table"}</span>
                 <span>→</span>
               </span>
               <span className="font-mono text-[9.5px] text-indigo-400 font-bold uppercase tracking-wider">
@@ -845,7 +845,7 @@ export function AdminOrdersEscrow() {
                                   setAssignDriverModalOrder(order);
                                 }}
                                 className="rounded p-1 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                                title="Change Assigned Courier (አሽከርካሪ ቀይር)"
+                                title={language === "am" ? "አሽከርካሪ ቀይር" : "Change Assigned Courier"}
                               >
                                 <RotateCcw className="h-3 w-3" />
                               </button>
@@ -858,7 +858,7 @@ export function AdminOrdersEscrow() {
                                 setAssignDriverModalOrder(order);
                               }}
                               className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/25 px-2 py-1 text-[10.5px] font-medium text-amber-300 hover:bg-amber-500/20 transition-colors cursor-pointer"
-                              title="Assign Delivery Courier (አሽከርካሪ መድብ)"
+                              title={language === "am" ? "አሽከርካሪ መድብ" : "Assign Delivery Courier"}
                             >
                               <Bike className="h-3 w-3 text-amber-400" />
                               <span>+ Assign Driver</span>
@@ -897,7 +897,7 @@ export function AdminOrdersEscrow() {
                                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-300 hover:bg-indigo-500/20 hover:text-white transition-colors cursor-pointer"
                                     >
                                       <Eye className="h-3.5 w-3.5 text-indigo-400" />
-                                      <span>View Details (ሙሉ ዝርዝር እይ)</span>
+                                      <span>{language === "am" ? "ሙሉ ዝርዝር" : "View Details"}</span>
                                     </button>
 
                                     {/* 2. Quick Preview Items Modal */}
@@ -924,7 +924,7 @@ export function AdminOrdersEscrow() {
                                       className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-cyan-300 hover:bg-cyan-500/15 transition-colors cursor-pointer"
                                     >
                                       <Bike className="h-3.5 w-3.5" />
-                                      <span>{order.assignedDriver || order.carrierId ? "Change Courier (ቀይር)" : "Assign Courier (አሽከርካሪ መድብ)"}</span>
+                                      <span>{order.assignedDriver || order.carrierId ? (language === "am" ? "ቀይር" : "Change Courier") : (language === "am" ? "አሽከርካሪ መድብ" : "Assign Courier")}</span>
                                     </button>
 
                                     {(order.assignedDriver || order.carrierId) && (
@@ -1077,7 +1077,7 @@ export function AdminOrdersEscrow() {
             <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
               <span className="flex items-center gap-1.5 text-[10.5px]">
                 <span>←</span>
-                <span>ወደ ጎን ያሸብልሉ (Swipe to scroll)</span>
+                <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸትት" : "Swipe to scroll"}</span>
                 <span>→</span>
               </span>
               <span className="text-[10px] font-mono text-amber-400 font-semibold">{filteredPayouts.length} Releases</span>
@@ -1266,7 +1266,7 @@ export function AdminOrdersEscrow() {
                 <div className="flex items-center justify-between">
                   <span className="text-[10.5px] font-bold text-indigo-300 uppercase flex items-center gap-1.5">
                     <Bike className="h-3.5 w-3.5" />
-                    <span>Assigned Delivery Staff (የተመደበ አሽከርካሪ)</span>
+                    <span>{language === "am" ? "የተመደበ አሽከርካሪ" : "Assigned Delivery Staff"}</span>
                   </span>
                   <button
                     type="button"
@@ -1295,7 +1295,7 @@ export function AdminOrdersEscrow() {
                   </div>
                 ) : (
                   <p className="text-xs text-amber-300 italic">
-                    No delivery staff assigned to this order yet (አልተመደበም).
+                    {language === "am" ? "ለዚህ ትዕዛዝ እስካሁን የተመደበ አሽከርካሪ የለም።" : "No delivery staff assigned to this order yet."}
                   </p>
                 )}
               </div>
@@ -1471,7 +1471,7 @@ export function AdminOrdersEscrow() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Assign Delivery Courier (አሽከርካሪ መድብ)
+                    {language === "am" ? "አሽከርካሪ መድብ" : "Assign Delivery Courier"}
                   </h3>
                   <p className="text-xs text-zinc-400">
                     Order <span className="font-mono font-bold text-cyan-300">#{assignDriverModalOrder.orderNumber}</span> · ETB {assignDriverModalOrder.amount.toLocaleString()}
@@ -1507,7 +1507,7 @@ export function AdminOrdersEscrow() {
                 <span className={assignDriverModalOrder.assignedDriver ? "text-cyan-300 font-semibold" : "text-amber-400 font-medium"}>
                   {assignDriverModalOrder.assignedDriver
                     ? `${assignDriverModalOrder.assignedDriver.name} (${assignDriverModalOrder.assignedDriver.plateNumber})`
-                    : "Unassigned (አልተመደበም)"}
+                    : (language === "am" ? "አልተመደበም" : "Unassigned")}
                 </span>
               </div>
             </div>
@@ -1528,7 +1528,7 @@ export function AdminOrdersEscrow() {
                   }`}
                 >
                   <Bike className="h-3.5 w-3.5" />
-                  <span>IN_TRANSIT (በማጓጓዝ ላይ)</span>
+                  <span>{language === "am" ? "በማጓጓዝ ላይ" : "In Transit"}</span>
                 </button>
                 <button
                   type="button"
@@ -1540,7 +1540,7 @@ export function AdminOrdersEscrow() {
                   }`}
                 >
                   <Package className="h-3.5 w-3.5" />
-                  <span>READY_FOR_PICKUP (ለመጫን ዝግጁ)</span>
+                  <span>{language === "am" ? "ለመጫን ዝግጁ" : "Ready for Pickup"}</span>
                 </button>
               </div>
             </div>
@@ -1677,7 +1677,7 @@ export function AdminOrdersEscrow() {
                 ) : (
                   <>
                     <Check className="h-3.5 w-3.5" />
-                    <span>Confirm & Assign Driver (አሽከርካሪ መድብ)</span>
+                    <span>{language === "am" ? "አሽከርካሪ መድብ" : "Confirm & Assign Driver"}</span>
                   </>
                 )}
               </button>

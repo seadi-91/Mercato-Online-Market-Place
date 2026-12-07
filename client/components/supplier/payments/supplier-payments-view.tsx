@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   DollarSign,
   Wallet,
@@ -156,6 +156,7 @@ export function SupplierPaymentsView() {
   const [withdrawAmount, setWithdrawAmount] = useState<number>(50000);
   const [withdrawDestination, setWithdrawDestination] = useState<string>("");
   const [withdrawNote, setWithdrawNote] = useState("");
+  const [isSubmittingWithdrawal, setIsSubmittingWithdrawal] = useState(false);
 
   // New Account form state
   const [newBankName, setNewBankName] = useState("");
@@ -165,46 +166,63 @@ export function SupplierPaymentsView() {
   const [newAccountType, setNewAccountType] = useState<string>("Primary Escrow");
   const [isDefaultAccount, setIsDefaultAccount] = useState(false);
 
+  const syncOfficialAdminProfile = useCallback(async () => {
+    try {
+      setIsLoadingAdminProfile(true);
+      const user = useAuthStore.getState().user;
+      const targetId = (user as any)?.sellerId || user?.id;
+      const url = targetId
+        ? `/api/admin/sellers-suppliers?sellerId=${encodeURIComponent(targetId)}`
+        : `/api/admin/sellers-suppliers`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const json = await res.json();
+        if (json.merchant) {
+          setAdminMerchantProfile(json.merchant);
+        } else if (Array.isArray(json.data) && json.data.length > 0) {
+          const match = json.data.find(
+            (m: any) =>
+              (targetId && (String(m.id) === String(targetId) || String(m.userId) === String(targetId))) ||
+              (user?.email && m.email?.toLowerCase() === user.email.toLowerCase()) ||
+              (user?.shopName && m.shopName?.toLowerCase() === user.shopName.toLowerCase()) ||
+              (user?.name && (m.fullName?.toLowerCase() === user.name.toLowerCase() || m.shopName?.toLowerCase() === user.name.toLowerCase()))
+          ) || json.data[0];
+          if (match) {
+            setAdminMerchantProfile(match);
+          }
+        }
+      }
+
+      if (targetId) {
+        const wdRes = await fetch(`/api/admin/payouts/withdraw?sellerId=${encodeURIComponent(targetId)}`);
+        if (wdRes.ok) {
+          const wdJson = await wdRes.json();
+          if (wdJson.success && wdJson.data) {
+            setAdminMerchantProfile((prev: any) => ({
+              ...(prev || {}),
+              availableBalance: Number(wdJson.data.withdrawableBalance || 0),
+              adminGrantedBalance: Number(wdJson.data.adminGrantedBalance || 0),
+              totalWithdrawn: Number(wdJson.data.totalWithdrawn || 0),
+              escrowLocked: Number(wdJson.data.escrowLocked || 0),
+              hasPendingRequest: Boolean(wdJson.data.hasPendingRequest),
+              pendingRequestAmount: Number(wdJson.data.pendingRequestAmount || 0),
+            }));
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[SupplierPaymentsView] Sync admin profile warning:", err);
+    } finally {
+      setIsLoadingAdminProfile(false);
+    }
+  }, []);
+
   // Load live supplier payments, wholesale sourcing orders, and sync official Admin settlement metrics on mount
   useEffect(() => {
     fetchTransactions();
     fetchSourcingOrders();
-
-    async function syncOfficialAdminProfile() {
-      try {
-        setIsLoadingAdminProfile(true);
-        const user = useAuthStore.getState().user;
-        const targetId = (user as any)?.sellerId || user?.id;
-        const url = targetId
-          ? `/api/admin/sellers-suppliers?sellerId=${encodeURIComponent(targetId)}`
-          : `/api/admin/sellers-suppliers`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.merchant) {
-            setAdminMerchantProfile(json.merchant);
-          } else if (Array.isArray(json.data) && json.data.length > 0) {
-            const match = json.data.find(
-              (m: any) =>
-                (targetId && (String(m.id) === String(targetId) || String(m.userId) === String(targetId))) ||
-                (user?.email && m.email?.toLowerCase() === user.email.toLowerCase()) ||
-                (user?.shopName && m.shopName?.toLowerCase() === user.shopName.toLowerCase()) ||
-                (user?.name && (m.fullName?.toLowerCase() === user.name.toLowerCase() || m.shopName?.toLowerCase() === user.name.toLowerCase()))
-            ) || json.data[0];
-            if (match) {
-              setAdminMerchantProfile(match);
-            }
-          }
-        }
-      } catch (err) {
-        console.warn("[SupplierPaymentsView] Sync admin profile warning:", err);
-      } finally {
-        setIsLoadingAdminProfile(false);
-      }
-    }
-
     syncOfficialAdminProfile();
-  }, [fetchTransactions, fetchSourcingOrders]);
+  }, [fetchTransactions, fetchSourcingOrders, syncOfficialAdminProfile]);
 
   // Keep destination auto-selected if empty
   useEffect(() => {
@@ -305,15 +323,13 @@ export function SupplierPaymentsView() {
       .reduce((acc, o) => acc + Number(o.totalETB || o.subtotal || 0), 0);
   }, [sourcingOrders]);
 
-  // Available balance (Net Platform Balance)
-  // Perfectly matches the official Admin API calculation:
-  // Math.max(0, Math.round((grossSales - platformCommission - totalPaidOut) * 100) / 100)
+  // Available balance is strictly what Admin has verified & granted minus what was already withdrawn!
   const availableBalance = useMemo(() => {
     if (adminMerchantProfile && typeof adminMerchantProfile.availableBalance === "number") {
-      return adminMerchantProfile.availableBalance;
+      return Math.max(0, adminMerchantProfile.availableBalance);
     }
-    return Math.max(0, Math.round((totalVolume - totalCommissionDeducted - totalAdminTransferred) * 100) / 100);
-  }, [totalVolume, totalCommissionDeducted, totalAdminTransferred, adminMerchantProfile]);
+    return 0; // Strictly 0 until Admin verifies customer delivery!
+  }, [adminMerchantProfile]);
 
   // Escrow Milestones breakdown
   const escrowStageStats = useMemo(() => {
@@ -488,8 +504,8 @@ export function SupplierPaymentsView() {
     setTimeout(() => setCopiedRef(null), 2000);
   };
 
-  // Withdrawal Submit
-  const handleWithdrawalSubmit = (e: React.FormEvent) => {
+  // Withdrawal Submit (Gated by Admin Delivery Verification)
+  const handleWithdrawalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!withdrawDestination.trim()) {
       toast.error("Please link and select a settlement destination account first.");
@@ -499,14 +515,79 @@ export function SupplierPaymentsView() {
       toast.error("Please enter a valid withdrawal amount.");
       return;
     }
-    if (withdrawAmount > availableBalance) {
-      toast.error("Withdrawal amount cannot exceed available treasury balance.");
+
+    // Strict enforcement: If supplier has granted balance, cannot withdraw more than authorized
+    if (availableBalance > 0 && withdrawAmount > availableBalance) {
+      toast.error(
+        `Cannot withdraw ETB ${withdrawAmount.toLocaleString()}: Admin has only authorized ETB ${availableBalance.toLocaleString()} for withdrawal. You cannot exceed the granted amount!`
+      );
       return;
     }
-    requestWithdrawal(withdrawAmount, withdrawDestination, withdrawNote);
-    setIsWithdrawModalOpen(false);
-    setWithdrawAmount(Math.min(50000, availableBalance));
-    setWithdrawNote("");
+
+    const isRequestOnly = availableBalance <= 0;
+    const action = isRequestOnly ? "request" : "withdraw";
+    const user = useAuthStore.getState().user;
+    const targetId = (user as any)?.sellerId || user?.id || adminMerchantProfile?.id;
+
+    setIsSubmittingWithdrawal(true);
+    try {
+      if (targetId) {
+        const res = await fetch("/api/admin/payouts/withdraw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action,
+            sellerId: targetId,
+            amount: withdrawAmount,
+            destination: withdrawDestination,
+            accountNumber: withdrawDestination,
+            accountHolderName: profile?.businessName || user?.name || "Supplier",
+            notes:
+              withdrawNote ||
+              (isRequestOnly
+                ? "Supplier submitted withdrawal clearance request awaiting customer delivery verification"
+                : `Supplier balance withdrawal to ${withdrawDestination}`),
+            role: "SUPPLIER",
+            shopName: profile?.businessName || (user as any)?.shopName || "Supplier Hub",
+            sellerName: user?.name || "Supplier",
+            email: user?.email || "",
+          }),
+        });
+
+        const data = await res.json();
+        if (!data.success) {
+          throw new Error(data.error || "Failed to process withdrawal action");
+        }
+      }
+
+      // Also call store requestWithdrawal so UI updates transactions
+      requestWithdrawal(withdrawAmount, withdrawDestination, withdrawNote);
+
+      if (action === "request") {
+        toast.success(
+          `Withdrawal clearance request of ETB ${withdrawAmount.toLocaleString()} submitted to Admin!`,
+          {
+            description: "Admin will verify customer delivery of your orders before granting clearance.",
+          }
+        );
+      } else {
+        toast.success(
+          `Withdrawal of ETB ${withdrawAmount.toLocaleString()} successfully queued for settlement!`,
+          {
+            description: `Sent to ${withdrawDestination}.`,
+          }
+        );
+      }
+
+      setIsWithdrawModalOpen(false);
+      setWithdrawAmount(Math.min(50000, availableBalance));
+      setWithdrawNote("");
+      await syncOfficialAdminProfile();
+    } catch (err: any) {
+      toast.error(err.message || "Withdrawal action failed");
+    } finally {
+      setIsSubmittingWithdrawal(false);
+    }
   };
 
   // Quick preset calculation for withdrawal
@@ -635,14 +716,25 @@ export function SupplierPaymentsView() {
         lower.includes("baasi") ||
         lower.includes("ኣውጽእ")
       ) {
-        replyText =
-          language === "am"
-            ? `የክፍያ ማውጣት ጥያቄ ለማቅረብ ተዘጋጅቷል። በአሁኑ ሰዓት ለወጪ ዝግጁ የሆነ ሂሳብዎ **${formatMoney(availableBalance)}** ነው። ማውጣት የሚፈልጉትን የብር መጠን ይምረጡ ወይም ያስገቡ፡`
-            : language === "om"
-            ? `Gaaffii kaffaltii baasii dhiyeessuuf qophii dha. Hafteen keessan **${formatMoney(availableBalance)}** dha. Hamma baasuu barbaaddan filadhaa:`
-            : language === "ti"
-            ? `ናይ ክፍሊት ምውጻእ ሕቶ ንምቕራብ ድሉው እዩ። ዘሎ ዝተረፈ ገንዘብኩም **${formatMoney(availableBalance)}** እዩ። ክተውጽእዎ ዝደለኹም መጠን ምረጹ፡`
-            : `Ready to dispatch a treasury payout request. Your available balance is **${formatMoney(availableBalance)}**. Select or enter the amount you wish to withdraw:`;
+        if (availableBalance <= 0) {
+          replyText =
+            language === "am"
+              ? `በአሁኑ ሰዓት የታዘዙት ዕቃዎች ለደንበኛ በአግባቡ መድረሳቸው በአድሚኑ እስካልተረጋገጠ እና የውዝድሮው ፈቃድ እስካልተሰጠ ድረስ ገንዘብ ማውጣት አይቻልም።\n\nሆኖም ግን ዕቃዎቹ ለደንበኛ መድረሳቸውን በመግለጽ ለአድሚን **የውዝድሮው ጥያቄ (Clearance Request)** ማቅረብ ይችላሉ። አድሚኑ መድረሳቸውን ሲያረጋግጥ ውዝድሮው ይፈቀዳል።`
+              : language === "om"
+              ? `Yeroo ammaa oomishoonni maamila dhaqqabuun isaanii adimiin mirkanaa'ee hayyamni kennamuun dura baasii gochuun hin danda'amu. Haa ta'u malee, gaaffii hayyama baasii adimiif dhiyeessuu dandeessu.`
+              : language === "ti"
+              ? `ኣብዚ ሰዓት ኣቑሑት ንዓማዊል ምብጻሖም ብኣድሚን ክሳብ ዘይተረጋገጸን ፍቓድ ዘይተዋህበን ገንዘብ ከነውጽእ ኣይንኽእልን። ይኹን እምበር ናይ ውዝድሮው ፍቓድ ሕቶ ንኣድሚን ምቕራብ ትኽእሉ ኢኹም።`
+              : `Under MercatoX policy, payouts cannot be withdrawn until Admin confirms that customers have received their ordered goods. However, you can submit a withdrawal clearance request to Admin, and upon delivery verification, funds will be unlocked!`;
+        } else {
+          replyText =
+            language === "am"
+              ? `የክፍያ ማውጣት ጥያቄ ለማቅረብ ተዘጋጅቷል። በአሁኑ ሰዓት በአድሚን የተፈቀደ ለወጪ ዝግጁ የሆነ ሂሳብዎ **${formatMoney(availableBalance)}** ነው። ማውጣት የሚፈልጉትን የብር መጠን ይምረጡ ወይም ያስገቡ፡`
+              : language === "om"
+              ? `Gaaffii kaffaltii baasii dhiyeessuuf qophii dha. Hafteen keessan **${formatMoney(availableBalance)}** dha. Hamma baasuu barbaaddan filadhaa:`
+              : language === "ti"
+              ? `ናይ ክፍሊት ምውጻእ ሕቶ ንምቕራብ ድሉው እዩ። ዘሎ ዝተረፈ ገንዘብኩም **${formatMoney(availableBalance)}** እዩ። ክተውጽእዎ ዝደለኹም መጠን ምረጹ፡`
+              : `Ready to dispatch a treasury payout request. Your available balance is **${formatMoney(availableBalance)}**. Select or enter the amount you wish to withdraw:`;
+        }
         actionType = "withdraw_prompt";
       } else {
         replyText =
@@ -667,6 +759,10 @@ export function SupplierPaymentsView() {
 
   // Bot quick withdrawal dispatcher
   const handleBotQuickWithdraw = (amount: number) => {
+    if (availableBalance <= 0) {
+      toast.error("Cannot withdraw: Admin customer delivery verification is required first.");
+      return;
+    }
     if (amount <= 0 || amount > availableBalance) {
       toast.error("Withdrawal amount cannot exceed available treasury balance.");
       return;
@@ -1178,6 +1274,14 @@ export function SupplierPaymentsView() {
                   <span className="text-emerald-200/90 font-medium text-[11px] sm:text-xs">{tr("formulaAdminTransferred")}</span>
                   <span className="font-mono font-bold text-xs sm:text-sm">- {formatMoney(totalAdminTransferred)}</span>
                 </div>
+
+                {/* 3.5 Delivery Escrow Locked (if awaiting verification) */}
+                {adminMerchantProfile && typeof adminMerchantProfile.escrowLocked === "number" && adminMerchantProfile.escrowLocked > 0 && (
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/25 text-amber-200">
+                    <span className="text-amber-200/90 font-medium text-[11px] sm:text-xs">Escrow Locked (Pending Delivery)</span>
+                    <span className="font-mono font-bold text-xs sm:text-sm">{formatMoney(adminMerchantProfile.escrowLocked)}</span>
+                  </div>
+                )}
 
                 {/* 4. Net Platform Balance */}
                 <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-emerald-400/25 border border-emerald-300/50 text-white shadow-md">
@@ -3351,57 +3455,81 @@ export function SupplierPaymentsView() {
             <button
               type="button"
               onClick={handleWithdrawalSubmit}
+              disabled={isSubmittingWithdrawal}
               className={`inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold shadow-xs cursor-pointer transition-colors ${
-                isLight
+                availableBalance <= 0
+                  ? "bg-amber-500 hover:bg-amber-400 text-slate-950 font-black"
+                  : isLight
                   ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                   : isSystem
                   ? "bg-blue-600 hover:bg-blue-500 text-white"
                   : "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black"
               }`}
             >
-              <Wallet className="h-4 w-4" />
-              <span>Confirm & Dispatch Transfer</span>
+              {availableBalance <= 0 ? (
+                <>
+                  <Send className="h-4 w-4" />
+                  <span>{isSubmittingWithdrawal ? "Submitting..." : "Submit Withdrawal Request to Admin"}</span>
+                </>
+              ) : (
+                <>
+                  <Wallet className="h-4 w-4" />
+                  <span>{isSubmittingWithdrawal ? "Dispatching..." : "Confirm & Dispatch Transfer"}</span>
+                </>
+              )}
             </button>
           </>
         }
       >
         <form onSubmit={handleWithdrawalSubmit} className="space-y-4 text-xs">
-          {/* Available balance card */}
-          <div
-            className={`rounded-2xl border p-4 ${
-              isLight
-                ? "border-emerald-300 bg-emerald-50/70 text-slate-900"
-                : isSystem
-                ? "border-blue-500/30 bg-[#0c1630] text-white"
-                : "border-emerald-500/30 bg-emerald-500/10 text-white"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-medium opacity-80">Available for Immediate Payout:</span>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isLight
-                    ? "bg-emerald-200/70 text-emerald-900"
-                    : isSystem
-                    ? "bg-blue-500/20 text-blue-300 border border-blue-400/30"
-                    : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                }`}
-              >
-                ✓ RTGS Eligible
-              </span>
+          {/* Delivery Gating Policy Notification */}
+          {availableBalance <= 0 ? (
+            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-1.5 text-xs text-amber-200">
+              <div className="flex items-center gap-2 font-bold text-amber-300">
+                <Lock className="h-4 w-4" />
+                <span>Customer Delivery Verification Required</span>
+              </div>
+              <p className="text-[11px] text-amber-200/80 leading-relaxed">
+                Under MercatoX policy, payouts cannot be withdrawn until Admin confirms that customers have physically received their ordered goods. Submit your withdrawal clearance request below, and Admin will review customer delivery to grant permission.
+              </p>
             </div>
-            <p
-              className={`text-2xl font-black font-mono mt-1 ${
+          ) : (
+            <div
+              className={`rounded-2xl border p-4 ${
                 isLight
-                  ? "text-emerald-800"
+                  ? "border-emerald-300 bg-emerald-50/70 text-slate-900"
                   : isSystem
-                  ? "text-blue-300"
-                  : "text-emerald-400"
+                  ? "border-blue-500/30 bg-[#0c1630] text-white"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-white"
               }`}
             >
-              ETB {availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-            </p>
-          </div>
+              <div className="flex items-center justify-between">
+                <span className="font-medium opacity-80">Admin Authorized & Ready to Withdraw:</span>
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    isLight
+                      ? "bg-emerald-200/70 text-emerald-900"
+                      : isSystem
+                      ? "bg-blue-500/20 text-blue-300 border border-blue-400/30"
+                      : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                  }`}
+                >
+                  ✓ Delivery Verified
+                </span>
+              </div>
+              <p
+                className={`text-2xl font-black font-mono mt-1 ${
+                  isLight
+                    ? "text-emerald-800"
+                    : isSystem
+                    ? "text-blue-300"
+                    : "text-emerald-400"
+                }`}
+              >
+                ETB {availableBalance.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              </p>
+            </div>
+          )}
 
           {/* Amount input */}
           <div>

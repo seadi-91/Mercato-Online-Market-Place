@@ -85,33 +85,36 @@ const normalizeSlipDate = (value?: string | Date) => {
 };
 
 const adaptBackendSlip = (payment: any): BankSlipItem => {
-  if (payment?.metadata?.isSubscription) {
-    return payment as BankSlipItem;
-  }
-
   const metadata = payment?.metadata ?? {};
+  const isSub = Boolean(payment?.isSubscription || metadata.isSubscription);
+  const isCard = Boolean(payment?.isCard || metadata.isCard);
 
   // Who paid ("man endekefele")
   const payerName =
+    payment?.payerName ||
     payment?.customerName ||
+    metadata.cardholderName ||
     metadata.fullName ||
     metadata.depositorName ||
     metadata.customerName ||
     payment?.customer?.fullName ||
     payment?.customer?.name ||
-    "Customer";
+    (isSub ? "Subscribed Merchant" : isCard ? "Card Customer" : "Customer");
 
   const payerPhone =
+    payment?.payerPhone ||
     payment?.customerPhone ||
     metadata.phoneNumber ||
-    metadata.payerPhone ||
     metadata.phone ||
+    metadata.payerPhone ||
     payment?.customer?.phoneNumber ||
     "—";
 
   const payerEmail =
+    payment?.payerEmail ||
     payment?.customerEmail ||
     metadata.email ||
+    metadata.userEmail ||
     payment?.customer?.email ||
     "";
 
@@ -121,17 +124,33 @@ const adaptBackendSlip = (payment: any): BankSlipItem => {
     metadata.subcity ||
     (metadata.deliveryAddress
       ? `${metadata.deliveryAddress.specificLocation || ""}, ${metadata.deliveryAddress.subCity || ""}`
+      : isSub
+      ? "Merchant Subscription • Verified Account"
+      : isCard
+      ? "MercatoX Virtual Card • Digital Delivery"
       : "Addis Ababa");
+
+  // Reference Number
+  const referenceNumber =
+    payment?.referenceNumber ||
+    payment?.transactionReference ||
+    payment?.providerReference ||
+    metadata.bankTransactionRef ||
+    `TXN-${payment?.id?.slice(0, 8) || "REF"}`;
 
   // Which order ("yeyetgnaw order kfya endehone")
   const orderNumber =
     payment?.orderNumber ||
     metadata.orderNumber ||
-    (payment?.orderId ? `MX-${payment.orderId.slice(0, 8).toUpperCase()}` : "MX-ORDER");
+    (payment?.orderId ? `MX-${payment.orderId.slice(0, 8).toUpperCase()}` : isSub ? `SUB-${referenceNumber.slice(0, 8)}` : isCard ? `CARD-${referenceNumber.slice(0, 8)}` : "MX-PAYMENT");
 
   const orderId = payment?.orderId || metadata.orderId || "";
 
-  const itemsList = Array.isArray(metadata.items) ? metadata.items : [];
+  const itemsList = Array.isArray(payment?.items)
+    ? payment.items
+    : Array.isArray(metadata.items)
+    ? metadata.items
+    : [];
   const itemsCount =
     payment?.itemsCount ||
     metadata.itemCount ||
@@ -139,35 +158,38 @@ const adaptBackendSlip = (payment: any): BankSlipItem => {
     itemsList.length ||
     1;
   const itemsSummary =
-    itemsList.length > 0
+    payment?.itemsSummary ||
+    (itemsList.length > 0
       ? itemsList
           .map((i: any) => `${i.title || i.name || "Item"} (x${i.quantity || 1})`)
           .join(", ")
-      : `${itemsCount} item${itemsCount > 1 ? "s" : ""} ordered`;
+      : isSub
+      ? `Tier: ${metadata.planName || "Privilege Plan"}`
+      : isCard
+      ? `MercatoX Virtual Card`
+      : `${itemsCount} item(s)`);
 
   // Bank & Provider
   const rawProvider = (payment?.provider || "").toUpperCase();
-  let bankName = "Chapa Hosted Escrow";
-  if (rawProvider.includes("BANK") || rawProvider.includes("CBE")) {
-    bankName = metadata.bankName || "Commercial Bank of Ethiopia (CBE)";
-  } else if (rawProvider.includes("TELEBIRR")) {
-    bankName = "Telebirr Escrow Gateway";
-  } else if (metadata.bankName) {
-    bankName = metadata.bankName;
+  let bankName = payment?.bankName || metadata.bankName;
+  if (!bankName) {
+    if (rawProvider.includes("BANK") || rawProvider.includes("CBE")) {
+      bankName = "Commercial Bank of Ethiopia (CBE)";
+    } else if (rawProvider.includes("TELEBIRR")) {
+      bankName = "Telebirr SuperApp (Escrow)";
+    } else if (isCard || rawProvider.includes("CARD")) {
+      bankName = "MercatoX Virtual Card Payment";
+    } else {
+      bankName = "Chapa Hosted Escrow";
+    }
   }
-
-  const referenceNumber =
-    payment?.transactionReference ||
-    metadata.bankTransactionRef ||
-    payment?.providerReference ||
-    "N/A";
 
   return {
     id: payment?.id || "",
-    orderId,
+    orderId: orderId || undefined,
     orderNumber,
     bankName,
-    provider: payment?.provider || "CHAPA",
+    provider: payment?.provider || (isCard ? "CARD" : "CHAPA"),
     referenceNumber,
     payerName,
     payerPhone,
@@ -181,17 +203,23 @@ const adaptBackendSlip = (payment: any): BankSlipItem => {
     items: itemsList,
     amount: Number(payment?.amount ?? 0),
     currency: payment?.currency || "ETB",
-    submittedAt: normalizeSlipDate(payment?.createdAt),
-    status: mapPaymentStatus(payment?.status),
-    escrowStatus: payment?.escrowStatus || "HELD",
-    slipImageUrl: payment?.paymentReceiptUrl || "/slips/receipt-placeholder.png",
-    metadata,
+    submittedAt: normalizeSlipDate(payment?.createdAt || payment?.submittedAt),
+    status: payment?.status === "APPROVED" || payment?.status === "REJECTED" || payment?.status === "PENDING"
+      ? payment.status
+      : mapPaymentStatus(payment?.status),
+    escrowStatus: payment?.escrowStatus || (mapPaymentStatus(payment?.status) === "APPROVED" ? "ESCROW_SETTLED" : "HELD"),
+    slipImageUrl: payment?.paymentReceiptUrl || payment?.slipImageUrl || "/slips/receipt-placeholder.png",
+    metadata: {
+      ...metadata,
+      isSubscription: isSub,
+      isCard,
+    },
   };
 };
 
 export function AdminSlipsVerification() {
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const [slips, setSlips] = useState<BankSlipItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewingSlip, setViewingSlip] = useState<BankSlipItem | null>(null);
@@ -213,7 +241,7 @@ export function AdminSlipsVerification() {
 
       // 1. Fetch from /api/payments (mercatox_payment_db with order decorations)
       try {
-        const res = await fetch("/api/payments");
+        const res = await fetch("/api/payments?admin=true&limit=500");
         if (res.ok) {
           const json = await res.json();
           if (json.success && Array.isArray(json.payments)) {
@@ -739,6 +767,10 @@ export function AdminSlipsVerification() {
         matchesStatus = item.status === "PENDING";
       } else if (statusFilter === "APPROVED") {
         matchesStatus = item.status === "APPROVED";
+      } else if (statusFilter === "ORDERS") {
+        matchesStatus = !item.metadata?.isSubscription && !item.metadata?.isCard;
+      } else if (statusFilter === "CARDS") {
+        matchesStatus = Boolean(item.metadata?.isCard || item.provider === "CARD");
       } else if (statusFilter === "BANK_TRANSFER") {
         matchesStatus =
           item.provider === "BANK_TRANSFER" ||
@@ -754,7 +786,12 @@ export function AdminSlipsVerification() {
 
   const pendingCount = slips.filter((s) => s.status === "PENDING").length;
   const approvedCount = slips.filter((s) => s.status === "APPROVED").length;
+  const orderCount = slips.filter((s) => !s.metadata?.isSubscription && !s.metadata?.isCard).length;
+  const cardCount = slips.filter((s) => Boolean(s.metadata?.isCard || s.provider === "CARD")).length;
   const subCount = slips.filter((s) => s.metadata?.isSubscription).length;
+  const totalVerifiedVolume = slips
+    .filter((s) => s.status === "APPROVED")
+    .reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
 
   return (
     <div className="space-y-3">
@@ -787,6 +824,89 @@ export function AdminSlipsVerification() {
         </div>
       </div>
 
+      {/* 4 Standardized Overview Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {/* Card 1: Total Payments */}
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.slips.totalPayments", "Total Payments")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-blue-500/10 text-blue-400 shrink-0">
+              <Receipt className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-white">
+              {slips.length}
+            </span>
+          </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
+            {t("admin.slips.allRecordedTxns", "All recorded transactions")}
+          </p>
+        </div>
+
+        {/* Card 2: Verified Volume */}
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.slips.verifiedVolume", "Verified Volume")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-emerald-400">
+              ETB {totalVerifiedVolume.toLocaleString()}
+            </span>
+          </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
+            {t("admin.slips.approvedEscrowFunds", "Approved escrow funds")}
+          </p>
+        </div>
+
+        {/* Card 3: Pending Slips */}
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.slips.pendingVerification", "Pending Verification")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
+              <AlertTriangle className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-amber-400">
+              {pendingCount}
+            </span>
+          </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
+            {t("admin.slips.requiresReview", "Awaiting review")}
+          </p>
+        </div>
+
+        {/* Card 4: Orders, Cards & Subscriptions */}
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.slips.subscriptions", "Orders & Cards")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">
+              <Sparkles className="h-3.5 w-3.5" />
+            </div>
+          </div>
+          <div className="mt-1 sm:mt-1.5">
+            <span className="text-base sm:text-lg font-bold font-mono text-indigo-400">
+              {orderCount} <span className="text-xs text-zinc-400 font-normal">Orders</span> · {cardCount} <span className="text-xs text-zinc-400 font-normal">Cards</span>
+            </span>
+          </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">
+            {subCount} Subscriptions · {slips.length} Total
+          </p>
+        </div>
+      </div>
+
       {/* Search & Filter Toolbar */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-white/10 bg-[#0d121f]/90 p-3 backdrop-blur-xl">
         <div className="relative flex-1 w-full sm:max-w-sm">
@@ -803,10 +923,12 @@ export function AdminSlipsVerification() {
         <div className="flex items-center overflow-x-auto scrollbar-none rounded-lg bg-white/[0.04] p-0.5 border border-white/5 text-[11px] shrink-0">
           {[
             { id: "ALL", label: `All (${slips.length})` },
-            { id: "PENDING", label: `Pending (${pendingCount})` },
-            { id: "APPROVED", label: `Approved (${approvedCount})` },
+            { id: "ORDERS", label: `Orders (${orderCount})` },
+            { id: "CARDS", label: `Cards (${cardCount})` },
             { id: "BANK_TRANSFER", label: "Bank Slips" },
             { id: "SUBSCRIPTIONS", label: `Subscriptions (${subCount})` },
+            { id: "PENDING", label: `Pending (${pendingCount})` },
+            { id: "APPROVED", label: `Approved (${approvedCount})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -829,7 +951,7 @@ export function AdminSlipsVerification() {
         <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5 text-zinc-300">
             <span>←</span>
-            <span>ወደ ጎን ያሸብልሉ (Swipe horizontally to view full table)</span>
+            <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view full table"}</span>
             <span>→</span>
           </span>
           <span className="font-mono text-[9.5px] text-amber-400 font-bold uppercase tracking-wider">
@@ -870,7 +992,7 @@ export function AdminSlipsVerification() {
                     key={slip.id}
                     className="hover:bg-white/[0.02] transition-colors"
                   >
-                    {/* Linked Order or Subscription Plan */}
+                    {/* Linked Order, Card, or Subscription Plan */}
                     <td className="py-2.5 px-3">
                       {slip.metadata?.isSubscription ? (
                         <div className="flex flex-col gap-0.5">
@@ -886,17 +1008,45 @@ export function AdminSlipsVerification() {
                             {slip.metadata.planName || slip.itemsSummary}
                           </span>
                         </div>
+                      ) : slip.metadata?.isCard ? (
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 px-1.5 py-0.2 text-[9px] font-bold font-mono">
+                              VIRTUAL CARD
+                            </span>
+                            <span className="font-mono font-bold text-white text-[11px]">
+                              {slip.orderNumber}
+                            </span>
+                          </div>
+                          <span className="text-[10.5px] font-medium text-cyan-300 truncate max-w-[180px]">
+                            {slip.metadata.cardNumber || slip.itemsSummary}
+                          </span>
+                        </div>
                       ) : (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleViewOrder(slip.orderId)}
-                            className="font-mono font-bold text-white hover:text-indigo-400 transition-colors flex items-center gap-1 cursor-pointer"
-                            title="View order details"
-                          >
-                            <span>{slip.orderNumber}</span>
-                            <ExternalLink className="h-3 w-3 text-indigo-400" />
-                          </button>
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-1.5 py-0.2 text-[9px] font-bold font-mono">
+                              ORDER
+                            </span>
+                            {slip.orderId ? (
+                              <button
+                                type="button"
+                                onClick={() => handleViewOrder(slip.orderId)}
+                                className="font-mono font-bold text-white hover:text-indigo-400 transition-colors flex items-center gap-1 cursor-pointer"
+                                title="View order details"
+                              >
+                                <span>{slip.orderNumber}</span>
+                                <ExternalLink className="h-3 w-3 text-indigo-400" />
+                              </button>
+                            ) : (
+                              <span className="font-mono font-bold text-white text-[11px]">
+                                {slip.orderNumber}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10.5px] text-zinc-400 truncate max-w-[180px]">
+                            {slip.itemsSummary}
+                          </span>
                         </div>
                       )}
                     </td>
@@ -1302,10 +1452,10 @@ export function AdminSlipsVerification() {
                         <User className="h-4 w-4 text-emerald-400" />
                         <div>
                           <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-                            Subscriber Information (Live Backend Fetch)
+                            Subscriber Information
                           </h4>
                           <p className="text-[10px] text-zinc-400">
-                            Real-time merchant identity & store profile fetched from backend microservices
+                            Verified merchant identity and store profile
                           </p>
                         </div>
                       </div>
@@ -1313,7 +1463,7 @@ export function AdminSlipsVerification() {
                       {detailLoading ? (
                         <div className="flex items-center gap-1.5 text-[11px] text-indigo-400 font-mono animate-pulse">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          <span>Fetching from Backend...</span>
+                          <span>Loading Profile...</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400">
@@ -1401,6 +1551,78 @@ export function AdminSlipsVerification() {
                         </div>
                       </div>
                     )}
+                  </div>
+                </div>
+              ) : viewingSlip.metadata?.isCard ? (
+                /* ================= VIRTUAL CARD PAYMENT AUDIT ================= */
+                <div className="space-y-4">
+                  <div className="rounded-xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/30 to-indigo-950/20 p-4">
+                    <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="h-4 w-4 text-cyan-400" />
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-200">
+                          MercatoX Virtual Card Issuance & Payment
+                        </h4>
+                      </div>
+                      <span className="font-mono font-bold text-white text-xs bg-white/5 px-2 py-0.5 rounded border border-white/10">
+                        {viewingSlip.orderNumber}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Cardholder Name:</span>
+                          <span className="font-bold text-white">{viewingSlip.payerName}</span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Card Number:</span>
+                          <span className="font-mono font-bold text-cyan-300">
+                            {viewingSlip.metadata?.cardNumber || "4892 •••• •••• ••••"}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Card Theme Edition:</span>
+                          <span className="capitalize text-indigo-300 font-semibold">
+                            {viewingSlip.metadata?.themeId || "Signature"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Initial Card Balance:</span>
+                          <span className="font-mono text-zinc-200">
+                            ETB {Number(viewingSlip.metadata?.initialAmount || viewingSlip.amount).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Issuance Fee:</span>
+                          <span className="font-mono text-zinc-200">
+                            ETB {Number(viewingSlip.metadata?.cardFee || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center py-1 border-b border-white/5">
+                          <span className="text-zinc-400">Total Paid Amount:</span>
+                          <span className="font-mono font-bold text-emerald-400">
+                            ETB {Number(viewingSlip.amount).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-2 pt-2 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">Phone Number:</span>
+                          <span className="font-mono text-white">{viewingSlip.payerPhone}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-zinc-400">Email Address:</span>
+                          <span className="font-mono text-zinc-300 truncate max-w-[200px]">
+                            {viewingSlip.payerEmail || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ) : (

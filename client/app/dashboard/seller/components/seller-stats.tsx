@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useSellerUIStore } from "@/store/ui-store";
 import { sellerService } from "@/services/seller/seller.service";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 interface SalesPoint {
   day: string;
@@ -45,6 +46,7 @@ export interface ProductSalesPoint {
 }
 
 export function SellerStats() {
+  const { tr } = useSellerTranslation();
   const { setActiveTab, availablePayout, pendingEscrow, unreadOrdersCount, totalProductsCount, setStats } = useSellerUIStore();
   const [period, setPeriod] = useState<"7D" | "30D">("7D");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -281,9 +283,9 @@ export function SellerStats() {
   const gatewayBreakdown = [
     {
       id: "telebirr",
-      name: "Telebirr SuperApp",
+      name: tr("telebirrName"),
       short: "Telebirr",
-      tagline: "Ethio Telecom mobile wallet escrow checkout",
+      tagline: tr("telebirrTagline"),
       color: "#10b981",
       textColor: "text-emerald-400",
       bgColor: "bg-emerald-500/10",
@@ -297,9 +299,9 @@ export function SellerStats() {
     },
     {
       id: "cbe",
-      name: "CBE Birr Commercial",
+      name: tr("cbeName"),
       short: "CBE Birr",
-      tagline: "Commercial Bank of Ethiopia banking integration",
+      tagline: tr("cbeTagline"),
       color: "#a855f7",
       textColor: "text-purple-400",
       bgColor: "bg-purple-500/10",
@@ -313,9 +315,9 @@ export function SellerStats() {
     },
     {
       id: "chapa",
-      name: "Chapa Gateway",
+      name: tr("chapaName"),
       short: "Chapa",
-      tagline: "Visa, Mastercard & QR merchant checkout",
+      tagline: tr("chapaTagline"),
       color: "#0284c7",
       textColor: "text-cyan-400",
       bgColor: "bg-cyan-500/10",
@@ -335,19 +337,19 @@ export function SellerStats() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            Merchant Operational Dashboard
+            {tr("dashboardTitle")}
             {isLiveConnected ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                <Wifi className="h-3 w-3" /> Live Backend
+                <Wifi className="h-3 w-3" /> {tr("liveBackendBadge")}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold text-amber-400">
-                <WifiOff className="h-3 w-3" /> Connecting...
+                <WifiOff className="h-3 w-3" /> {tr("connectingBadge")}
               </span>
             )}
           </h1>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Real-time telemetry from MercatoX catalog, order routing, and escrow settlement microservices.
+            {tr("telemetrySubtitle")}
           </p>
         </div>
 
@@ -357,7 +359,7 @@ export function SellerStats() {
           className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
-          <span>Refresh</span>
+          <span>{tr("refreshBtn")}</span>
         </button>
       </div>
 
@@ -369,7 +371,7 @@ export function SellerStats() {
           className="relative overflow-hidden rounded-xl border border-purple-500/30 bg-gradient-to-b from-purple-500/15 via-[#0d121f] to-[#0d121f] p-3 shadow-xl backdrop-blur-xl cursor-pointer hover:border-purple-500/60 active:scale-[0.99] transition-all group"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">Products</span>
+            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">{tr("cardProductsTitle")}</span>
             <div className="rounded-lg bg-purple-500/20 p-1 sm:p-1.5 text-purple-400 group-hover:bg-purple-500/30 transition-colors">
               <Package className="h-3.5 w-3.5" />
             </div>
@@ -379,11 +381,11 @@ export function SellerStats() {
               {totalProducts}
             </h3>
             <span className="rounded bg-purple-500/20 px-1.5 py-0.2 text-[9px] font-semibold text-purple-300">
-              Catalog
+              {tr("cardProductsBadge")}
             </span>
           </div>
           <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 border-t border-white/5 pt-1 flex items-center justify-between">
-            <span className="truncate">Store catalog items</span>
+            <span className="truncate">{tr("cardProductsDesc")}</span>
             <ArrowRight className="h-3 w-3 text-purple-400 shrink-0" />
           </p>
         </div>
@@ -391,7 +393,7 @@ export function SellerStats() {
         {/* Card 1: Total Gross Sales */}
         <div className="relative overflow-hidden rounded-xl border border-indigo-500/30 bg-gradient-to-b from-indigo-500/15 via-[#0d121f] to-[#0d121f] p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">Gross Sales</span>
+            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">{tr("cardGrossSalesTitle")}</span>
             <div className="rounded-lg bg-indigo-500/20 p-1 sm:p-1.5 text-indigo-400">
               <DollarSign className="h-3.5 w-3.5" />
             </div>
@@ -402,7 +404,7 @@ export function SellerStats() {
             </h3>
           </div>
           <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 border-t border-white/5 pt-1 truncate">
-            Turnover across channels
+            {tr("cardGrossSalesDesc")}
           </p>
         </div>
 
@@ -412,7 +414,7 @@ export function SellerStats() {
           className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-b from-cyan-500/15 via-[#0d121f] to-[#0d121f] p-3 shadow-xl backdrop-blur-xl cursor-pointer hover:border-cyan-500/60 active:scale-[0.99] transition-all group"
         >
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">Total Orders</span>
+            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">{tr("cardOrdersTitle")}</span>
             <div className="rounded-lg bg-cyan-500/20 p-1 sm:p-1.5 text-cyan-400 group-hover:bg-cyan-500/30 transition-colors">
               <ShoppingBag className="h-3.5 w-3.5" />
             </div>
@@ -423,12 +425,12 @@ export function SellerStats() {
             </h3>
             {unreadOrdersCount > 0 && (
               <span className="rounded bg-cyan-500/20 px-1.5 py-0.2 text-[9px] font-semibold text-cyan-300">
-                {unreadOrdersCount} new
+                {unreadOrdersCount} {tr("cardOrdersNewBadge")}
               </span>
             )}
           </div>
           <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 border-t border-white/5 pt-1 flex items-center justify-between">
-            <span className="truncate">Recorded customer orders</span>
+            <span className="truncate">{tr("cardOrdersDesc")}</span>
             <ArrowRight className="h-3 w-3 text-cyan-400 shrink-0" />
           </p>
         </div>
@@ -436,7 +438,7 @@ export function SellerStats() {
         {/* Card 3: In Escrow Hold */}
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">In Escrow</span>
+            <span className="font-medium text-zinc-300 text-[11px] sm:text-xs">{tr("cardInEscrowTitle")}</span>
             <div className="rounded-lg bg-amber-500/20 p-1 sm:p-1.5 text-amber-400">
               <ShieldCheck className="h-3.5 w-3.5" />
             </div>
@@ -447,7 +449,7 @@ export function SellerStats() {
             </h3>
           </div>
           <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 border-t border-white/5 pt-1 truncate">
-            Pending courier OTP
+            {tr("cardInEscrowDesc")}
           </p>
         </div>
 
@@ -459,7 +461,7 @@ export function SellerStats() {
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span className="font-medium text-emerald-300 text-[11px] sm:text-xs flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              Available Payout
+              {tr("cardAvailablePayoutTitle")}
             </span>
             <div className="rounded-lg bg-emerald-500/20 p-1 sm:p-1.5 text-emerald-400 group-hover:bg-emerald-500/30 transition-colors">
               <Wallet className="h-3.5 w-3.5" />
@@ -470,11 +472,11 @@ export function SellerStats() {
               ETB {availablePayout.toLocaleString()}
             </h3>
             <span className="rounded bg-emerald-500/25 px-2 py-0.5 text-[9.5px] font-bold text-emerald-300 border border-emerald-500/40">
-              Withdraw
+              {tr("cardWithdrawBtn")}
             </span>
           </div>
           <p className="text-[9.5px] sm:text-[10px] text-zinc-400 mt-1 border-t border-white/5 pt-1 flex items-center justify-between">
-            <span>Cleared for instant Telebirr & CBE transfer</span>
+            <span>{tr("cardAvailablePayoutDesc")}</span>
             <ArrowRight className="h-3 w-3 text-emerald-400 shrink-0" />
           </p>
         </div>
@@ -487,18 +489,18 @@ export function SellerStats() {
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse shadow-sm shadow-emerald-400/50" />
               <h3 className="text-sm font-bold text-white tracking-tight">
-                Sales & Order Velocity
+                {tr("salesVelocityTitle")}
               </h3>
               <span className="rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[9.5px] font-semibold text-indigo-300">
                 {chartMode === "products"
-                  ? "Posted vs Sold Products"
+                  ? tr("modeProducts")
                   : chartMode === "gateways"
-                    ? "Payment Gateway Split"
-                    : "Sales Timeline"}
+                    ? tr("modeGateways")
+                    : tr("modeTimeline")}
               </span>
             </div>
             <p className="text-xs text-zinc-400 mt-1 font-medium">
-              Net revenue generated across Telebirr, CBE Birr & Chapa checkout
+              {tr("salesVelocitySubtitle")}
             </p>
           </div>
 
@@ -514,7 +516,7 @@ export function SellerStats() {
                   }`}
               >
                 <Package className="h-3.5 w-3.5" />
-                <span>Posted vs Sold</span>
+                <span>{tr("modeProducts")}</span>
               </button>
               <button
                 type="button"
@@ -525,7 +527,7 @@ export function SellerStats() {
                   }`}
               >
                 <CreditCard className="h-3.5 w-3.5" />
-                <span>Gateways</span>
+                <span>{tr("modeGateways")}</span>
               </button>
               <button
                 type="button"
@@ -536,7 +538,7 @@ export function SellerStats() {
                   }`}
               >
                 <TrendingUp className="h-3.5 w-3.5" />
-                <span>Timeline</span>
+                <span>{tr("modeTimeline")}</span>
               </button>
             </div>
 
@@ -570,50 +572,50 @@ export function SellerStats() {
             <div className="space-y-1">
               <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
                 <span className="h-2 w-2 rounded-sm bg-sky-400" />
-                Posted Products
+                {tr("ribbonPostedTitle")}
               </span>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-base font-bold font-mono text-sky-400">
                   {totalPostedUnits.toLocaleString()}
                 </span>
-                <span className="text-[10px] text-zinc-500 font-sans">units listed</span>
+                <span className="text-[10px] text-zinc-500 font-sans">{tr("ribbonUnitsListed")}</span>
               </div>
-              <p className="text-[9.5px] text-zinc-500">Across {numProds} catalog item{numProds === 1 ? "" : "s"}</p>
+              <p className="text-[9.5px] text-zinc-500">{tr("ribbonAcrossItems", { count: numProds })}</p>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
                 <span className="h-2 w-2 rounded-sm bg-emerald-400" />
-                Products Sold
+                {tr("ribbonSoldTitle")}
               </span>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-base font-bold font-mono text-emerald-400">
                   {totalSoldUnits.toLocaleString()}
                 </span>
-                <span className="text-[10px] text-zinc-500 font-sans">units purchased</span>
+                <span className="text-[10px] text-zinc-500 font-sans">{tr("ribbonUnitsPurchased")}</span>
               </div>
-              <p className="text-[9.5px] text-zinc-500">Via Telebirr, CBE & Chapa</p>
+              <p className="text-[9.5px] text-zinc-500">{tr("ribbonViaChannels")}</p>
             </div>
 
             <div className="space-y-1">
               <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
                 <span className="h-2 w-2 rounded-sm bg-indigo-400" />
-                In Warehouse
+                {tr("ribbonInWarehouseTitle")}
               </span>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-base font-bold font-mono text-white">
                   {totalRemainingStock.toLocaleString()}
                 </span>
-                <span className="text-[10px] text-zinc-500 font-sans">units in stock</span>
+                <span className="text-[10px] text-zinc-500 font-sans">{tr("ribbonUnitsInStock")}</span>
               </div>
-              <p className="text-[9.5px] text-zinc-500">Available for checkout</p>
+              <p className="text-[9.5px] text-zinc-500">{tr("ribbonAvailableCheckout")}</p>
             </div>
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[10px] text-zinc-400 font-medium">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-sm bg-purple-400" />
-                  Sell-Through
+                  {tr("ribbonSellThroughTitle")}
                 </span>
                 <span className="font-mono text-purple-300 font-bold">{overallSellThrough.toFixed(1)}%</span>
               </div>
@@ -623,7 +625,7 @@ export function SellerStats() {
                   style={{ width: `${Math.min(Math.max(overallSellThrough, 3), 100)}%` }}
                 />
               </div>
-              <p className="text-[9.5px] text-zinc-500">Ratio of posted stock sold</p>
+              <p className="text-[9.5px] text-zinc-500">{tr("ribbonSellThroughDesc")}</p>
             </div>
           </div>
         )}
@@ -633,14 +635,14 @@ export function SellerStats() {
           <div className="mt-2.5 flex items-baseline justify-between px-1">
             <div>
               <span className="text-[10px] font-mono uppercase text-zinc-400">
-                {hoveredIdx !== null ? `Date: ${hoveredPoint.day}` : "Overview Velocity"}
+                {hoveredIdx !== null ? `${tr("timelineDatePrefix")} ${hoveredPoint.day}` : tr("timelineOverviewVelocity")}
               </span>
               <div className="flex items-baseline gap-2">
                 <h4 className="text-lg font-bold font-mono text-white">
                   ETB {hoveredPoint.sales.toLocaleString()}
                 </h4>
                 <span className="text-[11px] font-mono text-cyan-300">
-                  {hoveredPoint.orders} orders processed
+                  {hoveredPoint.orders} {tr("ordersProcessedUnit")}
                 </span>
               </div>
             </div>
@@ -684,12 +686,12 @@ export function SellerStats() {
               <div className="absolute right-0 top-0 bottom-0 w-[240px] pointer-events-none hidden lg:flex flex-col">
                 <div className="flex items-center gap-1.5 mb-1 px-1">
                   <BarChart3 className="h-3 w-3 text-indigo-400" />
-                  <span className="text-[9.5px] font-semibold text-zinc-300">Best Sellers (Pie)</span>
-                  <span className="text-[9px] text-zinc-500">by units sold</span>
+                  <span className="text-[9.5px] font-semibold text-zinc-300">{tr("bestSellersPieTitle")}</span>
+                  <span className="text-[9px] text-zinc-500">{tr("byUnitsSoldSubtitle")}</span>
                 </div>
                 {totalPieSold === 0 ? (
                   <div className="flex flex-1 items-center justify-center text-[10px] text-zinc-500">
-                    No sales yet
+                    {tr("noSalesYet")}
                   </div>
                 ) : (
                   <svg viewBox={`0 0 ${PW} ${PH}`} className="w-full flex-1 overflow-visible">
@@ -719,7 +721,7 @@ export function SellerStats() {
                       {totalPieSold.toLocaleString()}
                     </text>
                     <text x={PCX} y={PCY + 8} textAnchor="middle" fill="#71717a" fontSize="8" fontFamily="sans-serif">
-                      units sold
+                      {tr("unitsSoldLabel")}
                     </text>
                     {/* Legend */}
                     {slices.map((s, i) => {
@@ -744,9 +746,9 @@ export function SellerStats() {
                 {/* Mobile horizontal scroll hint */}
                 <div className="sm:hidden flex items-center justify-between text-[10.5px] text-zinc-400 mb-1.5 px-1 font-mono">
                   <span className="flex items-center gap-1 text-cyan-300">
-                    <span>← Swipe to inspect items →</span>
+                    <span>{tr("swipeToInspectItems")}</span>
                   </span>
-                  <span className="text-zinc-500">{numProds} Products</span>
+                  <span className="text-zinc-500">{numProds} {tr("productsUnit")}</span>
                 </div>
                 <div className="overflow-x-auto pb-2 scrollbar-thin">
                   <div className="min-w-[560px] sm:min-w-full">
@@ -923,7 +925,7 @@ export function SellerStats() {
                           fontFamily="monospace"
                           fontWeight="bold"
                         >
-                          {sellPercent > 0 ? `${sellPercent}% Sold` : "0% Sold"}
+                          {sellPercent > 0 ? tr("percentSoldBadge", { percent: sellPercent }) : tr("percentSoldBadge", { percent: 0 })}
                         </text>
 
                         {/* Product Title Below Axis */}
@@ -971,9 +973,9 @@ export function SellerStats() {
             ) : (
               <div className="flex h-36 flex-col items-center justify-center rounded-lg border border-dashed border-white/10 bg-white/[0.01] p-4 text-center">
                 <Package className="h-6 w-6 text-zinc-600 mb-1" />
-                <p className="text-xs text-zinc-400 font-medium">No Products in Store Catalog Yet</p>
+                <p className="text-xs text-zinc-400 font-medium">{tr("noCatalogProductsTitle")}</p>
                 <p className="text-[11px] text-zinc-500 mt-0.5">
-                  Add products to your catalog to visualize their posted vs sold relationship in this graph.
+                  {tr("noCatalogProductsDesc")}
                 </p>
                 <button
                   type="button"
@@ -981,7 +983,7 @@ export function SellerStats() {
                   className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add First Product</span>
+                  <span>{tr("addFirstProductBtn")}</span>
                 </button>
               </div>
             )
@@ -1002,27 +1004,27 @@ export function SellerStats() {
                             {gw.name}
                           </span>
                           <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${gw.bgColor} ${gw.textColor} border ${gw.borderColor}`}>
-                            {gw.feeRate} fee
+                            {gw.feeRate} {tr("feeLabel")}
                           </span>
                         </div>
                         <p className="text-[10px] text-zinc-400 mt-1">{gw.tagline}</p>
 
                         <div className="mt-3">
-                          <span className="text-[9px] font-mono uppercase text-zinc-400">Net Processed</span>
+                          <span className="text-[9px] font-mono uppercase text-zinc-400">{tr("netProcessedLabel")}</span>
                           <h4 className="text-lg font-bold font-mono text-white mt-0.5">
                             ETB {gw.sales.toLocaleString()}
                           </h4>
                           <p className="text-[10.5px] text-zinc-400 mt-0.5 font-mono">
-                            {gw.orders} orders ({gw.share}% of volume)
+                            {tr("ordersShareText", { orders: gw.orders, share: gw.share })}
                           </p>
                         </div>
                       </div>
 
                       <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-400">
                         <span className="flex items-center gap-1 text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" /> Escrow Protected
+                          <CheckCircle2 className="h-3 w-3" /> {tr("escrowProtectedBadge")}
                         </span>
-                        <span className="font-mono text-zinc-300">Ready</span>
+                        <span className="font-mono text-zinc-300">{tr("readyStatus")}</span>
                       </div>
                     </div>
                   );
@@ -1033,7 +1035,7 @@ export function SellerStats() {
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-emerald-400" />
                   <span className="text-zinc-300">
-                    All customer payments across Telebirr, CBE Birr & Chapa are held safely in MercatoX Escrow until delivery OTP verification.
+                    {tr("gatewayEscrowNotice")}
                   </span>
                 </div>
                 <button
@@ -1041,7 +1043,7 @@ export function SellerStats() {
                   onClick={() => setActiveTab("payouts")}
                   className="text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer shrink-0 text-xs inline-flex items-center gap-1"
                 >
-                  <span>Payout Accounts</span>
+                  <span>{tr("payoutAccountsLink")}</span>
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>
@@ -1137,9 +1139,9 @@ export function SellerStats() {
           ) : (
             <div className="flex h-36 flex-col items-center justify-center rounded-lg border border-dashed border-white/10 bg-white/[0.01] p-4 text-center">
               <TrendingUp className="h-6 w-6 text-zinc-600 mb-1" />
-              <p className="text-xs text-zinc-400 font-medium">No Sales Trends Recorded Yet</p>
+              <p className="text-xs text-zinc-400 font-medium">{tr("noSalesTrendsTitle")}</p>
               <p className="text-[11px] text-zinc-500 mt-0.5">
-                Completed orders will automatically populate this sales velocity trajectory.
+                {tr("noSalesTrendsDesc")}
               </p>
             </div>
           )}
@@ -1152,13 +1154,13 @@ export function SellerStats() {
         <div className="sm:col-span-2 rounded-xl border border-white/10 bg-[#0d121f]/90 p-3.5 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between pb-2 border-b border-white/10">
             <h4 className="text-xs font-semibold text-white">
-              Top Selling Inventory Items
+              {tr("topSellingTitle")}
             </h4>
             <button
               onClick={() => setActiveTab("products")}
               className="text-[10.5px] text-indigo-400 hover:underline cursor-pointer"
             >
-              Manage Catalog
+              {tr("manageCatalogLink")}
             </button>
           </div>
           <div className="mt-2 divide-y divide-white/5">
@@ -1171,7 +1173,7 @@ export function SellerStats() {
                   <div>
                     <p className="font-medium text-white">{prod.name}</p>
                     <p className="text-[10px] text-zinc-400">
-                      {prod.sold} units sold
+                      {prod.sold} {tr("unitsSoldLabel")}
                     </p>
                   </div>
                   <span className="font-mono font-semibold text-emerald-400">
@@ -1181,7 +1183,7 @@ export function SellerStats() {
               ))
             ) : (
               <div className="py-6 text-center text-xs text-zinc-500">
-                No product sales recorded yet. Once orders are fulfilled, top listings will be listed here.
+                {tr("noProductsSoldYet")}
               </div>
             )}
           </div>
@@ -1195,17 +1197,17 @@ export function SellerStats() {
           <div>
             <div className="flex items-center gap-1.5 text-cyan-400">
               <PackageCheck className="h-4 w-4" />
-              <span className="text-xs font-semibold">Incoming Orders</span>
+              <span className="text-xs font-semibold">{tr("incomingOrdersBadge")}</span>
             </div>
             <h4 className="text-base font-bold text-white mt-2">
-              {unreadOrdersCount} Orders Awaiting Dispatch
+              {tr("ordersAwaitingDispatchTitle", { count: unreadOrdersCount })}
             </h4>
             <p className="text-[10.5px] text-zinc-400 mt-1 leading-relaxed">
-              Verify customer orders and authorize courier handover via OTP code.
+              {tr("courierHandoverDesc")}
             </p>
           </div>
           <div className="mt-3 flex items-center justify-between text-xs font-semibold text-cyan-300">
-            <span>Open Order Manager</span>
+            <span>{tr("openOrderManagerBtn")}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </div>
         </div>

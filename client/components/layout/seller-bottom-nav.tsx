@@ -9,8 +9,10 @@ import {
   Menu,
 } from "lucide-react";
 import { useSellerUIStore, SellerTab } from "@/store/ui-store";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 export function SellerBottomNav() {
+  const { tr } = useSellerTranslation();
   const {
     activeTab,
     setActiveTab,
@@ -60,7 +62,7 @@ export function SellerBottomNav() {
               activeTab === "overview" ? "scale-110 stroke-[2.5]" : "scale-100"
             }`}
           />
-          <span className="text-[10px] mt-1 tracking-tight">Overview</span>
+          <span className="text-[10px] mt-1 tracking-tight">{tr("bottomNavOverview")}</span>
           {activeTab === "overview" && (
             <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400" />
           )}
@@ -88,7 +90,7 @@ export function SellerBottomNav() {
               </span>
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">Products</span>
+          <span className="text-[10px] mt-1 tracking-tight">{tr("bottomNavProducts")}</span>
           {activeTab === "products" && (
             <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400" />
           )}
@@ -99,7 +101,7 @@ export function SellerBottomNav() {
           <button
             type="button"
             onClick={() => handleSelectTab("add-product")}
-            title="Add New Commercial Listing"
+            title={tr("navAddProduct")}
             className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer border-2 border-[#080c16] ${
               activeTab === "add-product"
                 ? "ring-2 ring-cyan-400 ring-offset-2 ring-offset-[#080c16]"
@@ -109,7 +111,7 @@ export function SellerBottomNav() {
             <Plus className="h-6 w-6 stroke-[2.5]" />
           </button>
           <span className="block text-center text-[9px] font-bold text-zinc-300 mt-0.5 tracking-tight">
-            Post Item
+            {tr("bottomNavPostItem")}
           </span>
         </div>
 
@@ -135,7 +137,7 @@ export function SellerBottomNav() {
               </span>
             )}
           </div>
-          <span className="text-[10px] mt-1 tracking-tight">Orders</span>
+          <span className="text-[10px] mt-1 tracking-tight">{tr("bottomNavOrders")}</span>
           {activeTab === "orders" && (
             <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400" />
           )}
@@ -157,7 +159,7 @@ export function SellerBottomNav() {
               isMenuTabActive ? "scale-110 stroke-[2.5]" : "scale-100"
             }`}
           />
-          <span className="text-[10px] mt-1 tracking-tight">Menu</span>
+          <span className="text-[10px] mt-1 tracking-tight">{tr("bottomNavMenu")}</span>
           {isMenuTabActive && (
             <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-indigo-400 shadow-sm shadow-indigo-400" />
           )}

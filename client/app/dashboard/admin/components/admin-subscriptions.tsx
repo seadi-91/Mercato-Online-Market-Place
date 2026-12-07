@@ -304,53 +304,63 @@ export function AdminSubscriptions() {
   return (
     <div className="space-y-5 animate-in fade-in duration-150">
       {/* Top Banner / Metrics Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-zinc-400">{t("admin.subscriptions.title", "Total Active Plans")}</p>
-            <p className="text-xl font-bold text-white mt-1">
-              {plans.filter((p) => p.status === "ACTIVE").length} Plans
-            </p>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.subscriptions.title", "Total Active Plans")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 shrink-0">
+              <Sparkles className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-            <Sparkles className="h-5 w-5" />
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white">
+            {plans.filter((p) => p.status === "ACTIVE").length}
           </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">Tier packages</p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-zinc-400">{t("admin.subscriptions.tabSubscribers", "Subscribed Merchants")}</p>
-            <p className="text-xl font-bold text-white mt-1">
-              {activeSubscribersCount} Active
-            </p>
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.subscriptions.tabSubscribers", "Subscribed Merchants")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-purple-500/10 text-purple-400 shrink-0">
+              <Users className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="h-10 w-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-            <Users className="h-5 w-5" />
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white">
+            {activeSubscribersCount}
           </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">Active accounts</p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-zinc-400">Subscription Revenue</p>
-            <p className="text-xl font-bold text-emerald-400 font-mono mt-1">
-              {totalMonthlyRevenue.toLocaleString()} ETB
-            </p>
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">Subscription Revenue</span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 shrink-0">
+              <TrendingUp className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-            <TrendingUp className="h-5 w-5" />
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-emerald-400">
+            ETB {totalMonthlyRevenue.toLocaleString()}
           </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">Monthly volume</p>
         </div>
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between">
-          <div>
-            <p className="text-[11px] font-medium text-zinc-400">{t("admin.slips.pendingSlips", "Pending Slips")}</p>
-            <p className="text-xl font-bold text-amber-400 mt-1">
-              {pendingSlipCount} To Verify
-            </p>
+        <div className="p-2.5 sm:p-3 rounded-xl border border-white/10 bg-[#0d121f]/90 relative overflow-hidden backdrop-blur-xl transition-all hover:shadow-md">
+          <div className="flex items-center justify-between">
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-400 truncate">
+              {t("admin.slips.pendingSlips", "Pending Slips")}
+            </span>
+            <div className="p-1 sm:p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
+              <Clock className="h-3.5 w-3.5" />
+            </div>
           </div>
-          <div className="h-10 w-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-            <Clock className="h-5 w-5" />
+          <div className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-amber-400">
+            {pendingSlipCount}
           </div>
+          <p className="mt-1 text-[9.5px] sm:text-[10px] text-zinc-400 truncate">Awaiting review</p>
         </div>
       </div>
 
@@ -995,10 +1005,10 @@ export function AdminSubscriptions() {
                     <Store className="h-4 w-4 text-purple-400" />
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-                        Merchant Subscriber Profile (Live Backend Data)
+                        Merchant Subscriber Profile
                       </h4>
                       <p className="text-[10px] text-zinc-400">
-                        Information fetched directly from backend users and profile microservices
+                        Verified merchant account and business details
                       </p>
                     </div>
                   </div>

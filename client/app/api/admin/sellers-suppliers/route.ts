@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getUsersDbPool, getOrderDbPool, getCatalogDbPool, getPaymentDbPool } from "@/lib/db";
+import { getAllGrantsAndRequestsMap } from "@/lib/api/payout-escrow-store";
 
 export interface SellerSupplierItem {
   id: string;
@@ -27,6 +28,13 @@ export interface SellerSupplierItem {
   totalPaidOut: number;
   availableBalance: number;
   fulfilledOrdersCount: number;
+  deliveredOrdersCount: number;
+  deliveredGross: number;
+  deliveredNet: number;
+  escrowLocked: number;
+  adminGrantedBalance: number;
+  pendingRequestAmount: number;
+  hasPendingRequest: boolean;
   dateJoined: string;
 }
 
@@ -106,7 +114,15 @@ export async function GET(req: NextRequest) {
     }
 
     // 2. Fetch completed / paid orders by sellerId to calculate exact sales of their own products
-    const salesMap = new Map<string, { grossSales: number; count: number }>();
+    const salesMap = new Map<
+      string,
+      {
+        grossSales: number;
+        count: number;
+        deliveredCount: number;
+        deliveredGross: number;
+      }
+    >();
     try {
       const oClient = await orderPool.connect();
       try {
@@ -114,7 +130,9 @@ export async function GET(req: NextRequest) {
           SELECT 
             o."sellerId",
             COUNT(DISTINCT o.id)::int AS count,
-            COALESCE(SUM(CASE WHEN o."subtotalAmount" > 0 THEN o."subtotalAmount" ELSE o."totalAmount" END), 0)::numeric AS gross
+            COALESCE(SUM(CASE WHEN o."subtotalAmount" > 0 THEN o."subtotalAmount" ELSE o."totalAmount" END), 0)::numeric AS gross,
+            COUNT(DISTINCT CASE WHEN o.status = 'DELIVERED' THEN o.id END)::int AS delivered_count,
+            COALESCE(SUM(CASE WHEN o.status = 'DELIVERED' THEN (CASE WHEN o."subtotalAmount" > 0 THEN o."subtotalAmount" ELSE o."totalAmount" END) ELSE 0 END), 0)::numeric AS delivered_gross
           FROM orders o
           WHERE o."paymentStatus" = 'PAID' OR o.status = 'DELIVERED'
           GROUP BY o."sellerId"
@@ -124,6 +142,8 @@ export async function GET(req: NextRequest) {
             salesMap.set(String(row.sellerId), {
               grossSales: Number(row.gross || 0),
               count: Number(row.count || 0),
+              deliveredCount: Number(row.delivered_count || 0),
+              deliveredGross: Number(row.delivered_gross || 0),
             });
           }
         }
@@ -236,28 +256,28 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // 4. Fetch processed payouts by sellerId from mercatox_payment_db
-    const paidOutMap = new Map<string, number>();
+    // 4. Fetch processed payouts, grants, and requests by sellerId from escrow store & mercatox_payment_db
+    const payoutsMetricsMap = new Map<
+      string,
+      {
+        totalPaid: number;
+        totalGranted: number;
+        totalRequested: number;
+        pendingRequestsCount: number;
+      }
+    >();
     try {
-      const paymentPool = getPaymentDbPool();
-      const pClient = await paymentPool.connect();
-      try {
-        const pRes = await pClient.query(`
-          SELECT "sellerId", COALESCE(SUM("netPayoutAmount"), 0)::numeric AS total_paid
-          FROM payouts
-          WHERE status = 'PROCESSED'
-          GROUP BY "sellerId"
-        `);
-        for (const row of pRes.rows) {
-          if (row.sellerId) {
-            paidOutMap.set(String(row.sellerId), Number(row.total_paid || 0));
-          }
-        }
-      } finally {
-        pClient.release();
+      const escrowMap = await getAllGrantsAndRequestsMap();
+      for (const [sId, item] of escrowMap.entries()) {
+        payoutsMetricsMap.set(sId, {
+          totalPaid: item.totalWithdrawn,
+          totalGranted: item.totalGranted,
+          totalRequested: item.pendingRequestAmount,
+          pendingRequestsCount: item.pendingRequestsCount,
+        });
       }
     } catch (err: any) {
-      console.warn("[SellersSuppliers API] Could not fetch payouts metrics:", err.message);
+      console.warn("[SellersSuppliers API] Could not fetch escrow metrics:", err.message);
     }
 
     // 5. Map into complete SellerSupplierItem objects
@@ -268,7 +288,7 @@ export async function GET(req: NextRequest) {
       const metrics =
         salesMap.get(sId) ||
         salesMap.get(String(p.id)) ||
-        salesMap.get(String(p.userId)) || { grossSales: 0, count: 0 };
+        salesMap.get(String(p.userId)) || { grossSales: 0, count: 0, deliveredCount: 0, deliveredGross: 0 };
 
       const listedProductsCount =
         catalogMap.get(sId) ||
@@ -276,15 +296,31 @@ export async function GET(req: NextRequest) {
         catalogMap.get(String(p.userId)) ||
         0;
 
-      const totalPaidOut =
-        paidOutMap.get(sId) ||
-        paidOutMap.get(String(p.id)) ||
-        paidOutMap.get(String(p.userId)) ||
-        0;
+      const pMetrics =
+        payoutsMetricsMap.get(sId) ||
+        payoutsMetricsMap.get(String(p.id)) ||
+        payoutsMetricsMap.get(String(p.userId)) || {
+          totalPaid: 0,
+          totalGranted: 0,
+          totalRequested: 0,
+          pendingRequestsCount: 0,
+        };
 
       const grossSales = Math.round(metrics.grossSales * 100) / 100;
       const platformCommission = Math.round(grossSales * COMMISSION_RATE * 100) / 100;
-      const availableBalance = Math.max(0, Math.round((grossSales - platformCommission - totalPaidOut) * 100) / 100);
+      const netSales = Math.max(0, Math.round((grossSales - platformCommission) * 100) / 100);
+
+      const deliveredGross = Math.round(metrics.deliveredGross * 100) / 100;
+      const deliveredNet = Math.max(0, Math.round(deliveredGross * (1 - COMMISSION_RATE) * 100) / 100);
+
+      const totalPaidOut = Math.round(pMetrics.totalPaid * 100) / 100;
+      const adminGrantedBalance = Math.round(pMetrics.totalGranted * 100) / 100;
+
+      // Available balance is strictly what Admin has verified & granted minus what was already withdrawn!
+      const availableBalance = Math.max(0, Math.round((adminGrantedBalance - totalPaidOut) * 100) / 100);
+
+      // Escrow locked is whatever net sales have NOT yet been granted by Admin awaiting customer delivery verification!
+      const escrowLocked = Math.max(0, Math.round((netSales - adminGrantedBalance) * 100) / 100);
 
       const bankInfo = generateBankAccount(p.shopName || p.fullName || sId);
 
@@ -314,6 +350,13 @@ export async function GET(req: NextRequest) {
         totalPaidOut,
         availableBalance,
         fulfilledOrdersCount: metrics.count,
+        deliveredOrdersCount: metrics.deliveredCount,
+        deliveredGross,
+        deliveredNet,
+        escrowLocked,
+        adminGrantedBalance,
+        pendingRequestAmount: Math.round(pMetrics.totalRequested * 100) / 100,
+        hasPendingRequest: pMetrics.pendingRequestsCount > 0,
         dateJoined: p.createdAt ? new Date(p.createdAt).toISOString().slice(0, 10) : "2026-09-20",
       };
     });
@@ -337,7 +380,10 @@ export async function GET(req: NextRequest) {
     const suppliersCount = merchants.filter((m) => m.role === "SUPPLIER").length;
     const totalGrossSales = merchants.reduce((sum, m) => sum + m.grossSales, 0);
     const totalCommission = merchants.reduce((sum, m) => sum + m.platformCommission, 0);
+    const totalEscrowLocked = merchants.reduce((sum, m) => sum + m.escrowLocked, 0);
+    const totalGrantedBalance = merchants.reduce((sum, m) => sum + m.adminGrantedBalance, 0);
     const totalAvailablePayout = merchants.reduce((sum, m) => sum + m.availableBalance, 0);
+    const totalPendingRequests = merchants.reduce((sum, m) => sum + (m.hasPendingRequest ? 1 : 0), 0);
 
     // If specific sellerId/userId is requested, find that merchant
     let matchedMerchant: SellerSupplierItem | null = null;
@@ -362,7 +408,10 @@ export async function GET(req: NextRequest) {
         suppliersCount,
         totalGrossSales,
         totalCommission,
+        totalEscrowLocked,
+        totalGrantedBalance,
         totalAvailablePayout,
+        totalPendingRequests,
       },
       recentlyVerifiedPayout,
     });

@@ -31,11 +31,13 @@ import {
   DollarSign,
   Ban,
   RotateCcw,
+  Send,
 } from "lucide-react";
 import { useSellerUIStore } from "@/store/ui-store";
 import { useAuthStore } from "@/store/auth-store";
 import { toast } from "sonner";
 import { sellerService } from "@/services/seller/seller.service";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 interface PaymentItemDetail {
   id?: string;
@@ -114,6 +116,7 @@ interface PayoutTransaction {
   amount: number;
   fee: number;
   netAmount: number;
+  remainingBalance?: number;
   status: "Completed" | "Processing" | "Failed" | "Escrow Hold";
   refNumber: string;
   notes: string;
@@ -230,6 +233,7 @@ function getEscrowBadge(escrowStatus?: string) {
 }
 
 export function SellerPayouts() {
+  const { tr } = useSellerTranslation();
   const { availablePayout, pendingEscrow, setStats } = useSellerUIStore();
   const user = useAuthStore((state) => state.user);
 
@@ -250,6 +254,22 @@ export function SellerPayouts() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+
+  const [escrowMetrics, setEscrowMetrics] = useState<{
+    adminGrantedBalance: number;
+    totalWithdrawn: number;
+    withdrawableBalance: number;
+    escrowLocked: number;
+    hasPendingRequest: boolean;
+    pendingRequestAmount: number;
+  }>({
+    adminGrantedBalance: 0,
+    totalWithdrawn: 0,
+    withdrawableBalance: 0,
+    escrowLocked: 0,
+    hasPendingRequest: false,
+    pendingRequestAmount: 0,
+  });
 
   const targetSellerId = (user as any)?.sellerId || user?.id;
 
@@ -380,34 +400,114 @@ export function SellerPayouts() {
         }
       }
 
+      // 3. Sync overview and official Admin Delivery Gating balance metrics
+      let syncedFromAdmin = false;
+      try {
+        const withdrawRes = await fetch(`/api/admin/payouts/withdraw?sellerId=${encodeURIComponent(targetSellerId)}`);
+        if (withdrawRes.ok) {
+          const withdrawJson = await withdrawRes.json();
+          if (withdrawJson.success && withdrawJson.data) {
+            syncedFromAdmin = true;
+            const d = withdrawJson.data;
+            setEscrowMetrics({
+              adminGrantedBalance: Number(d.adminGrantedBalance || 0),
+              totalWithdrawn: Number(d.totalWithdrawn || 0),
+              withdrawableBalance: Number(d.withdrawableBalance || 0),
+              escrowLocked: Number(d.escrowLocked || 0),
+              hasPendingRequest: Boolean(d.hasPendingRequest),
+              pendingRequestAmount: Number(d.pendingRequestAmount || 0),
+            });
+            setStats({
+              availablePayout: Number(d.withdrawableBalance || 0),
+              pendingEscrow: Number(d.escrowLocked || 0),
+            });
+
+            // Merge withdrawals and requests from Escrow store into mergedPayouts
+            if (Array.isArray(d.history?.withdrawals)) {
+              for (const wd of d.history.withdrawals) {
+                const exists = mergedPayouts.some(
+                  (ex) => ex.refNumber === wd.txRef || (ex.fullId && ex.fullId === wd.id)
+                );
+                if (!exists) {
+                  mergedPayouts.unshift({
+                    id: `WD-${String(wd.id || "").slice(0, 6).toUpperCase()}`,
+                    fullId: wd.id,
+                    date: formatDateTime(wd.createdAt),
+                    destination: wd.destination || "Telebirr",
+                    accountNumber: wd.accountNumber || user?.phoneNumber || "Merchant Account",
+                    accountHolderName: wd.accountHolderName || wd.sellerName || user?.name,
+                    amount: Number(wd.amount || 0),
+                    fee: 0,
+                    netAmount: Number(wd.amount || 0),
+                    remainingBalance: Number(wd.remainingBalance || 0),
+                    status: "Completed",
+                    refNumber: wd.txRef,
+                    notes: wd.notes || "Authorized Merchant Withdrawal",
+                  });
+                }
+              }
+            }
+
+            if (Array.isArray(d.history?.requests)) {
+              for (const rq of d.history.requests) {
+                if (rq.status === "REQUESTED") {
+                  const exists = mergedPayouts.some(
+                    (ex) => ex.refNumber === rq.txRef || (ex.fullId && ex.fullId === rq.id)
+                  );
+                  if (!exists) {
+                    mergedPayouts.unshift({
+                      id: `REQ-${String(rq.id || "").slice(0, 6).toUpperCase()}`,
+                      fullId: rq.id,
+                      date: formatDateTime(rq.createdAt),
+                      destination: rq.destination || "Telebirr",
+                      accountNumber: rq.accountNumber || user?.phoneNumber || "Merchant Account",
+                      accountHolderName: rq.accountHolderName || rq.sellerName || user?.name,
+                      amount: Number(rq.amount || 0),
+                      fee: 0,
+                      netAmount: Number(rq.amount || 0),
+                      status: "Processing",
+                      refNumber: rq.txRef,
+                      notes: rq.notes || "Withdrawal request awaiting customer delivery verification",
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (wErr) {
+        console.warn("[Seller Payouts] Sync withdraw metrics warning:", wErr);
+      }
+
       setCustomerPayments(dbPayments);
       setTransactions(mergedPayouts);
 
-      // 3. Sync overview balance metrics
-      const paidRecords = dbPayments.filter(
-        (p) => p.status === "COMPLETED" || p.status === "RELEASED"
-      );
-      const grossFromPayments = paidRecords.reduce((acc, p) => acc + Number(p.amount || 0), 0);
-      const heldFromPayments = paidRecords
-        .filter((p) => p.status === "COMPLETED" && p.escrowStatus === "HELD")
-        .reduce((acc, p) => acc + Number(p.amount || 0), 0);
-      const clearedFromPayments = Math.max(0, grossFromPayments - heldFromPayments);
+      if (!syncedFromAdmin) {
+        const paidRecords = dbPayments.filter(
+          (p) => p.status === "COMPLETED" || p.status === "RELEASED"
+        );
+        const grossFromPayments = paidRecords.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        const heldFromPayments = paidRecords
+          .filter((p) => p.status === "COMPLETED" && p.escrowStatus === "HELD")
+          .reduce((acc, p) => acc + Number(p.amount || 0), 0);
+        const clearedFromPayments = Math.max(0, grossFromPayments - heldFromPayments);
 
-      if (overviewRes.status === "fulfilled" && overviewRes.value?.finances) {
-        const f = overviewRes.value.finances;
-        const gross = Math.max(Number(f.grossSales || 0), grossFromPayments);
-        const pending = Math.max(Number(f.pendingEscrowBalance || 0), heldFromPayments);
-        const payoutsDone = Number(f.totalPayoutsReceived || 0);
-        const avail = Math.max(0, gross - pending - payoutsDone);
-        setStats({
-          availablePayout: avail,
-          pendingEscrow: pending,
-        });
-      } else {
-        setStats({
-          availablePayout: clearedFromPayments,
-          pendingEscrow: heldFromPayments,
-        });
+        if (overviewRes.status === "fulfilled" && overviewRes.value?.finances) {
+          const f = overviewRes.value.finances;
+          const gross = Math.max(Number(f.grossSales || 0), grossFromPayments);
+          const pending = Math.max(Number(f.pendingEscrowBalance || 0), heldFromPayments);
+          const payoutsDone = Number(f.totalPayoutsReceived || 0);
+          const avail = Math.max(0, gross - pending - payoutsDone);
+          setStats({
+            availablePayout: avail,
+            pendingEscrow: pending,
+          });
+        } else {
+          setStats({
+            availablePayout: clearedFromPayments,
+            pendingEscrow: heldFromPayments,
+          });
+        }
       }
 
       setIsLiveConnected(connected);
@@ -485,69 +585,96 @@ export function SellerPayouts() {
     };
   }, [customerPayments, transactions]);
 
-  const effectiveAvailable = Math.max(
-    availablePayout,
-    Math.max(0, paymentMetrics.grossTotal - paymentMetrics.heldTotal - paymentMetrics.netDisbursed)
+  // STRICT GATING: Only the amount explicitly granted by Admin minus already withdrawn can be withdrawn!
+  const effectiveAvailable = Math.max(0, escrowMetrics.withdrawableBalance);
+  const effectivePendingEscrow = Math.max(
+    0,
+    escrowMetrics.escrowLocked > 0 ? escrowMetrics.escrowLocked : paymentMetrics.heldTotal
   );
-  const effectivePendingEscrow = Math.max(pendingEscrow, paymentMetrics.heldTotal);
 
   const handlePreset = (pct: number) => {
     const val = Math.floor(effectiveAvailable * pct);
     setWithdrawAmount(val.toString());
   };
 
-  const handleWithdrawSubmit = (e: React.FormEvent) => {
+  const handleWithdrawSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountNum = parseFloat(withdrawAmount);
 
     if (isNaN(amountNum) || amountNum <= 0) {
-      toast.error("Please enter a valid payout amount");
-      return;
-    }
-
-    if (amountNum > effectiveAvailable) {
-      toast.error(`Amount exceeds available balance of ETB ${effectiveAvailable.toLocaleString()}`);
+      toast.error("Please enter a valid amount");
       return;
     }
 
     if (amountNum < 500) {
-      toast.error("Minimum payout withdrawal is ETB 500");
+      toast.error("Minimum payout amount is ETB 500");
       return;
     }
 
+    // Strict enforcement: If they have available balance but try to withdraw more than authorized
+    if (effectiveAvailable > 0 && amountNum > effectiveAvailable) {
+      toast.error(
+        `Cannot withdraw ETB ${amountNum.toLocaleString()}: Admin has only authorized ETB ${effectiveAvailable.toLocaleString()} for withdrawal. You cannot exceed the granted amount!`
+      );
+      return;
+    }
+
+    // Gated check: If effectiveAvailable <= 0, action must strictly be request
+    const isRequestOnly = effectiveAvailable <= 0;
+    const action = isRequestOnly ? "request" : "withdraw";
+
     setIsProcessing(true);
-
-    setTimeout(() => {
-      const refNum = `TB-ET-${Math.floor(100000 + Math.random() * 900000)}`;
-
-      const newTx: PayoutTransaction = {
-        id: `TX-${Math.floor(1000 + Math.random() * 9000)}`,
-        date: "Just now",
-        destination: selectedMethod,
-        accountNumber: user?.phoneNumber || "Merchant Wallet",
-        accountHolderName: user?.name || "Merchant",
-        amount: amountNum,
-        fee: 0,
-        netAmount: amountNum,
-        status: "Processing",
-        refNumber: refNum,
-        notes: "Instant merchant withdrawal",
-      };
-
-      setTransactions((prev) => [newTx, ...prev]);
-      setStats({
-        availablePayout: Math.max(0, effectiveAvailable - amountNum),
+    try {
+      const res = await fetch("/api/admin/payouts/withdraw", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          sellerId: targetSellerId,
+          amount: amountNum,
+          destination: selectedMethod,
+          accountNumber: user?.phoneNumber || "Merchant Account",
+          accountHolderName: user?.name || "Merchant",
+          notes: isRequestOnly
+            ? "Merchant submitted withdrawal clearance request awaiting customer delivery verification"
+            : `Merchant payout withdrawal to ${selectedMethod}`,
+          role: "SELLER",
+          shopName: (user as any)?.shopName || user?.name || "Mercato Seller",
+          sellerName: user?.name || "Seller",
+          email: user?.email || "",
+        }),
       });
 
-      setIsProcessing(false);
+      const data = await res.json();
+      if (!data.success) {
+        throw new Error(data.error || "Failed to process withdrawal action");
+      }
+
+      if (action === "request") {
+        toast.success(
+          `Withdrawal request of ETB ${amountNum.toLocaleString()} submitted to Admin!`,
+          {
+            description: "Admin will verify customer delivery of your orders before granting clearance.",
+          }
+        );
+      } else {
+        toast.success(
+          `Withdrawal of ETB ${amountNum.toLocaleString()} processed!`,
+          {
+            description: `Reference: ${data.txRef}. Sent to your ${selectedMethod} destination.`,
+          }
+        );
+      }
+
       setIsWithdrawModalOpen(false);
       setWithdrawAmount("");
+      await loadPayouts();
       setLedgerView("payouts");
-
-      toast.success(`Withdrawal request of ETB ${amountNum.toLocaleString()} submitted!`, {
-        description: `Reference: ${refNum}. Dispatched to your ${selectedMethod} destination.`,
-      });
-    }, 900);
+    } catch (err: any) {
+      toast.error(err.message || "Withdrawal action failed");
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const q = searchQuery.trim().toLowerCase();
@@ -618,7 +745,7 @@ export function SellerPayouts() {
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
               <Wallet className="h-5 w-5 text-indigo-400" />
-              Merchant Payouts & Payment Ledger
+              {tr("payoutsTitle")}
             </h1>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border ${
@@ -629,17 +756,17 @@ export function SellerPayouts() {
             >
               {isLiveConnected ? (
                 <>
-                  <Wifi className="h-2.5 w-2.5" /> Live Database
+                  <Wifi className="h-2.5 w-2.5" /> {tr("liveBackendBadge")}
                 </>
               ) : (
                 <>
-                  <WifiOff className="h-2.5 w-2.5" /> Connecting...
+                  <WifiOff className="h-2.5 w-2.5" /> {tr("connectingBadge")}
                 </>
               )}
             </span>
           </div>
           <p className="text-xs text-white/50 mt-0.5">
-            Complete customer payment records, payer details, order items, payment IDs, escrow status & disbursements
+            {tr("payoutsSubtitle")}
           </p>
         </div>
 
@@ -650,7 +777,7 @@ export function SellerPayouts() {
             className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0d121f] px-3 py-1.5 text-xs font-semibold text-white/80 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
-            <span>Refresh</span>
+            <span>{tr("refreshBtn")}</span>
           </button>
 
           <button
@@ -658,38 +785,74 @@ export function SellerPayouts() {
             className="flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/20 hover:brightness-110 active:scale-98 transition-all cursor-pointer"
           >
             <ArrowUpRight className="h-4 w-4" />
-            <span>Request Payout</span>
+            <span>{tr("btnRequestPayout")}</span>
           </button>
         </div>
       </div>
 
       {/* Balance & Payment Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Total Customer Payments Received */}
+        {/* 1. Admin Granted Clearance */}
         <div className="relative overflow-hidden rounded-xl border border-indigo-500/30 bg-gradient-to-b from-indigo-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/70">Total Customer Payments</span>
+            <span className="text-xs font-semibold text-white/70">Admin Authorized Balance</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
-              <DollarSign className="h-4 w-4" />
+              <ShieldCheck className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2">
             <div className="text-2xl font-black font-mono tracking-tight text-white">
-              ETB {paymentMetrics.grossTotal.toLocaleString()}
+              ETB {escrowMetrics.adminGrantedBalance.toLocaleString()}
             </div>
             <div className="mt-1 flex items-center justify-between text-[11px] text-indigo-300">
-              <span>{paymentMetrics.confirmedCount} paid transactions</span>
-              {paymentMetrics.pendingCount > 0 && (
-                <span className="text-amber-300">+{paymentMetrics.pendingCount} pending</span>
-              )}
+              <span>በአድሚን የተፈቀደሎት ሂሳብ</span>
+              <span className="text-white/40">Verified</span>
             </div>
           </div>
         </div>
 
-        {/* Locked in Escrow Card */}
+        {/* 2. Available to Withdraw Right Now (Net Withdrawable) */}
+        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-white/70">{tr("cardClearedAvailablePayout")}</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <CheckCircle2 className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-2xl font-black font-mono tracking-tight text-emerald-400">
+              ETB {effectiveAvailable.toLocaleString()}
+            </div>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-emerald-300">
+              <span>አሁን ማውጣት የሚችሉት</span>
+              <span className="text-emerald-400 font-bold">100% Ready</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. Already Withdrawn / Disbursed */}
+        <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-b from-cyan-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-white/70">Total Withdrawn</span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+              <Wallet className="h-4 w-4" />
+            </div>
+          </div>
+          <div className="mt-2">
+            <div className="text-2xl font-black font-mono tracking-tight text-white">
+              ETB {escrowMetrics.totalWithdrawn.toLocaleString()}
+            </div>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-cyan-300">
+              <span>ቀደም ሲል የወጣ ገንዘብ</span>
+              <span className="text-white/40">Settled</span>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Locked in Delivery Escrow Card */}
         <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/70">Locked in Delivery Escrow</span>
+            <span className="text-xs font-semibold text-white/70">{tr("cardLockedDeliveryEscrow")}</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 border border-amber-500/30">
               <Lock className="h-4 w-4" />
             </div>
@@ -700,56 +863,7 @@ export function SellerPayouts() {
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-[11px] text-amber-300">
               <Clock className="h-3 w-3" />
-              <span>{paymentMetrics.escrowHeldCount} payments held in escrow</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Available / Cleared Payouts Card */}
-        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/70">Cleared / Available Payout</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2">
-            <div className="text-2xl font-black font-mono tracking-tight text-white">
-              ETB {effectiveAvailable.toLocaleString()}
-            </div>
-            <div className="mt-1 flex items-center justify-between text-[11px] text-emerald-300">
-              <span>Disbursed: ETB {paymentMetrics.netDisbursed.toLocaleString()}</span>
-              {paymentMetrics.feesPaid > 0 && (
-                <span className="text-white/50">Fees: ETB {paymentMetrics.feesPaid.toLocaleString()}</span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Gateway Breakdown Card */}
-        <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-b from-cyan-500/15 via-[#0d121f] to-[#0d121f] p-4 shadow-xl backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/70">Payment Channels</span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[10.5px]">
-            <div className="rounded-md bg-white/[0.04] px-2 py-1 flex items-center justify-between">
-              <span className="text-cyan-300 font-medium">Chapa</span>
-              <span className="font-mono text-white font-semibold">{paymentMetrics.channels.chapa.count}</span>
-            </div>
-            <div className="rounded-md bg-white/[0.04] px-2 py-1 flex items-center justify-between">
-              <span className="text-emerald-300 font-medium">Telebirr</span>
-              <span className="font-mono text-white font-semibold">{paymentMetrics.channels.telebirr.count}</span>
-            </div>
-            <div className="rounded-md bg-white/[0.04] px-2 py-1 flex items-center justify-between">
-              <span className="text-purple-300 font-medium">CBE/Bank</span>
-              <span className="font-mono text-white font-semibold">{paymentMetrics.channels.bank.count}</span>
-            </div>
-            <div className="rounded-md bg-white/[0.04] px-2 py-1 flex items-center justify-between">
-              <span className="text-indigo-300 font-medium">MX Card</span>
-              <span className="font-mono text-white font-semibold">{paymentMetrics.channels.card.count}</span>
+              <span>በማድረስ ሂደት ላይ ያለ (Escrow)</span>
             </div>
           </div>
         </div>
@@ -772,7 +886,7 @@ export function SellerPayouts() {
                 }`}
               >
                 <Receipt className="h-3.5 w-3.5" />
-                <span>Customer Payments</span>
+                <span>{tr("tabLedgerCustomerPayments")}</span>
                 <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[10px] font-mono text-white">
                   {activePaymentsCount}
                 </span>
@@ -788,7 +902,7 @@ export function SellerPayouts() {
                 }`}
               >
                 <ArrowUpRight className="h-3.5 w-3.5" />
-                <span>Payout Settlements</span>
+                <span>{tr("tabLedgerPayoutHistory")}</span>
                 <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[10px] font-mono text-white">
                   {transactions.length}
                 </span>
@@ -999,13 +1113,13 @@ export function SellerPayouts() {
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-white/[0.08] bg-white/[0.015] text-[11px] font-semibold text-white/55">
-                      <th className="py-2.5 px-3">Payment ID & Tx Ref</th>
-                      <th className="py-2.5 px-3">Customer (Who Paid)</th>
-                      <th className="py-2.5 px-3">Order & Products Paid For</th>
-                      <th className="py-2.5 px-3">Payment Method</th>
-                      <th className="py-2.5 px-3 text-right">Amount Paid</th>
-                      <th className="py-2.5 px-3">Status & Escrow</th>
-                      <th className="py-2.5 px-3 text-right">Info</th>
+                      <th className="py-2.5 px-3">{tr("tableThPaymentIdTx")}</th>
+                      <th className="py-2.5 px-3">{tr("tableThCustomerWhoPaid")}</th>
+                      <th className="py-2.5 px-3">{tr("tableThOrderProductsPaid")}</th>
+                      <th className="py-2.5 px-3">{tr("tableThPaymentMethod")}</th>
+                      <th className="py-2.5 px-3 text-right">{tr("tableThAmountPaid")}</th>
+                      <th className="py-2.5 px-3">{tr("tableThStatusEscrow")}</th>
+                      <th className="py-2.5 px-3 text-right">{tr("tableThActions")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.05]">
@@ -1222,6 +1336,11 @@ export function SellerPayouts() {
                       <span className="font-mono font-bold text-cyan-300 text-sm">
                         ETB {tx.netAmount.toLocaleString()}
                       </span>
+                      {tx.remainingBalance != null && (
+                        <div className="text-[10.5px] font-mono text-emerald-400 font-semibold">
+                          ቀሪ፡ ETB {tx.remainingBalance.toLocaleString()}
+                        </div>
+                      )}
                       {tx.fee > 0 && (
                         <div className="text-[10px] font-mono text-white/40">
                           Fee: ETB {tx.fee.toLocaleString()}
@@ -1238,14 +1357,15 @@ export function SellerPayouts() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-white/[0.08] bg-white/[0.01] text-[11px] font-semibold text-white/50">
-                    <th className="py-2.5 px-3">Payout ID</th>
-                    <th className="py-2.5 px-3">Linked Payment / Order</th>
-                    <th className="py-2.5 px-3">Date & Time</th>
-                    <th className="py-2.5 px-3">Destination Channel</th>
-                    <th className="py-2.5 px-3 text-right">Gross / Fee</th>
-                    <th className="py-2.5 px-3 text-right">Net Disbursed</th>
-                    <th className="py-2.5 px-3">Reference</th>
-                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3">{tr("tableThPayoutId")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThLinkedOrder")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThDateTime")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThDestinationChannel")}</th>
+                    <th className="py-2.5 px-3 text-right">{tr("tableThGrossFee")}</th>
+                    <th className="py-2.5 px-3 text-right">{tr("tableThNetDisbursed")}</th>
+                    <th className="py-2.5 px-3 text-right">Remaining Balance (ቀሪ)</th>
+                    <th className="py-2.5 px-3">{tr("tableThReference")}</th>
+                    <th className="py-2.5 px-3">{tr("tableThStatus")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/[0.05]">
@@ -1287,6 +1407,11 @@ export function SellerPayouts() {
                       </td>
                       <td className="py-2.5 px-3 text-right font-bold text-cyan-300 font-mono">
                         ETB {tx.netAmount.toLocaleString()}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-mono text-emerald-400 font-semibold">
+                        {tx.remainingBalance != null
+                          ? `ETB ${tx.remainingBalance.toLocaleString()}`
+                          : "—"}
                       </td>
                       <td className="py-2.5 px-3 font-mono text-[11px] text-white/70">
                         {tx.refNumber}
@@ -1696,11 +1821,36 @@ export function SellerPayouts() {
             </div>
 
             <form onSubmit={handleWithdrawSubmit} className="space-y-4 pt-3">
+              {/* Delivery Gating Policy Notification */}
+              {effectiveAvailable <= 0 ? (
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-1.5 text-xs">
+                  <div className="flex items-center gap-2 text-amber-300 font-bold">
+                    <Lock className="h-4 w-4" />
+                    <span>Customer Delivery Verification Required</span>
+                  </div>
+                  <p className="text-[11px] text-amber-200/80 leading-relaxed">
+                    Under MercatoX policy, withdrawal is locked in escrow until Admin verifies that ordered goods were delivered to the customer. Submit your request below, and Admin will review customer delivery to grant clearance.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center justify-between text-xs">
+                  <span className="text-emerald-200 font-medium flex items-center gap-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    Admin Clearance Granted:
+                  </span>
+                  <span className="font-mono font-bold text-emerald-300 text-sm">
+                    ETB {effectiveAvailable.toLocaleString()}
+                  </span>
+                </div>
+              )}
+
               <div>
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-white/70 font-medium">Available to Withdraw</span>
-                  <span className="font-mono font-bold text-emerald-400">
-                    ETB {effectiveAvailable.toLocaleString()}
+                  <span className="text-white/70 font-medium">
+                    {effectiveAvailable > 0 ? "Amount to Withdraw" : "Amount to Request from Admin"}
+                  </span>
+                  <span className="font-mono font-bold text-white">
+                    {effectiveAvailable > 0 ? `Max: ETB ${effectiveAvailable.toLocaleString()}` : `Escrow: ETB ${effectivePendingEscrow.toLocaleString()}`}
                   </span>
                 </div>
                 <div className="relative">
@@ -1710,7 +1860,6 @@ export function SellerPayouts() {
                     onChange={(e) => setWithdrawAmount(e.target.value)}
                     placeholder="Enter amount in ETB..."
                     min="500"
-                    max={effectiveAvailable}
                     className="w-full h-10 rounded-xl border border-white/[0.12] bg-[#090d16] px-3 text-sm font-mono font-semibold text-white placeholder-white/30 focus:border-indigo-500 focus:outline-hidden"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-white/40 font-bold">
@@ -1723,7 +1872,11 @@ export function SellerPayouts() {
                     <button
                       key={pct}
                       type="button"
-                      onClick={() => handlePreset(pct)}
+                      onClick={() => {
+                        const base = effectiveAvailable > 0 ? effectiveAvailable : effectivePendingEscrow;
+                        const val = Math.floor(base * pct);
+                        setWithdrawAmount(val.toString());
+                      }}
                       className="flex-1 rounded-lg border border-white/[0.08] bg-white/[0.02] py-1 text-[10.5px] font-mono font-semibold text-white/70 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer"
                     >
                       {pct === 1.0 ? "MAX" : `${pct * 100}%`}
@@ -1757,10 +1910,29 @@ export function SellerPayouts() {
 
               <button
                 type="submit"
-                disabled={isProcessing || effectiveAvailable <= 0}
-                className="w-full h-10 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 font-bold text-xs text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-98 transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+                disabled={isProcessing}
+                className={`w-full h-11 rounded-xl font-bold text-xs shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  effectiveAvailable > 0
+                    ? "bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white shadow-emerald-500/20"
+                    : "bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-slate-950 font-black shadow-amber-500/20"
+                }`}
               >
-                {isProcessing ? "Processing Transfer..." : "Confirm & Transfer Funds"}
+                {isProcessing ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>Processing...</span>
+                  </>
+                ) : effectiveAvailable > 0 ? (
+                  <>
+                    <Wallet className="h-4 w-4" />
+                    <span>Confirm & Withdraw Funds (ETB {withdrawAmount || "0"})</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4" />
+                    <span>Submit Withdrawal Request to Admin</span>
+                  </>
+                )}
               </button>
             </form>
           </div>

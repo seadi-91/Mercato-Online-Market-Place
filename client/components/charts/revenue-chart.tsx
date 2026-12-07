@@ -15,10 +15,10 @@ const DEFAULT_7D: ChartDataPoint[] = [
   { label: "Mon", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Tue", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Wed", volume: 0, revenue: 0, orderCount: 0 },
-  { label: "Thu", volume: 107000, revenue: 3745, orderCount: 4 },
+  { label: "Thu", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Fri", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Sat", volume: 0, revenue: 0, orderCount: 0 },
-  { label: "Sun", volume: 471800, revenue: 16513, orderCount: 3 },
+  { label: "Sun", volume: 0, revenue: 0, orderCount: 0 },
 ];
 
 const DEFAULT_30D: ChartDataPoint[] = [
@@ -26,8 +26,8 @@ const DEFAULT_30D: ChartDataPoint[] = [
   { label: "Day 6-10", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Day 11-15", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Day 16-20", volume: 0, revenue: 0, orderCount: 0 },
-  { label: "Day 21-25", volume: 107000, revenue: 3745, orderCount: 4 },
-  { label: "Day 26-30", volume: 471800, revenue: 16513, orderCount: 3 },
+  { label: "Day 21-25", volume: 0, revenue: 0, orderCount: 0 },
+  { label: "Day 26-30", volume: 0, revenue: 0, orderCount: 0 },
 ];
 
 const DEFAULT_12M: ChartDataPoint[] = [
@@ -39,7 +39,7 @@ const DEFAULT_12M: ChartDataPoint[] = [
   { label: "Jun", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Jul", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Aug", volume: 0, revenue: 0, orderCount: 0 },
-  { label: "Sep", volume: 578800, revenue: 20258, orderCount: 7 },
+  { label: "Sep", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Oct", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Nov", volume: 0, revenue: 0, orderCount: 0 },
   { label: "Dec", volume: 0, revenue: 0, orderCount: 0 },

@@ -147,7 +147,7 @@ interface AdminOrderDetail {
 export default function AdminOrderDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
   const orderId = Array.isArray(params.orderId) ? params.orderId[0] : params.orderId;
 
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
@@ -922,7 +922,9 @@ export default function AdminOrderDetailPage() {
                   disabled={isReleasingEscrow}
                   className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {isReleasingEscrow ? "Releasing..." : "Release Escrow Funds (የኤስክሮው ክፍያ ልቀቅ)"}
+                  {isReleasingEscrow
+                    ? (language === "am" ? "በመልቀቅ ላይ..." : "Releasing...")
+                    : (language === "am" ? "የኤስክሮው ክፍያ ልቀቅ" : "Release Escrow Funds")}
                 </button>
               </div>
             )}
@@ -1231,7 +1233,7 @@ export default function AdminOrderDetailPage() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Assign Delivery Courier (አሽከርካሪ መድብ)
+                    {language === "am" ? "አሽከርካሪ መድብ" : "Assign Delivery Courier"}
                   </h3>
                   <p className="text-xs text-zinc-400">
                     Order <span className="font-mono font-bold text-cyan-300">#{order.orderNumber}</span> · ETB {Number(order.totalAmount || 0).toLocaleString()}

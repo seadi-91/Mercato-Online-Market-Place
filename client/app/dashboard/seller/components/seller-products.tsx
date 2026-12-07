@@ -26,6 +26,7 @@ import {
 import { toast } from "sonner";
 import { useSellerUIStore } from "@/store/ui-store";
 import { sellerService } from "@/services/seller/seller.service";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 export type ProductCategory =
   | "Computers & Electronics"
@@ -86,6 +87,7 @@ export interface SellerProduct {
 }
 
 export function SellerProducts() {
+  const { tr } = useSellerTranslation();
   const { setActiveTab } = useSellerUIStore();
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -186,7 +188,7 @@ export function SellerProducts() {
     try {
       const action = amount > 0 ? "REPLENISH" : "DEDUCT";
       await sellerService.updateStock(id, action, Math.abs(amount));
-      toast.success("Inventory stock synced with backend");
+      toast.success(tr("stockUpdatedToast"));
     } catch {
       toast.error("Failed to update stock on backend");
     }
@@ -197,7 +199,7 @@ export function SellerProducts() {
     try {
       await sellerService.deleteProduct(p.id);
       setProducts((prev) => prev.filter((item) => item.id !== p.id));
-      toast.success(`Removed "${p.title}" from catalog`);
+      toast.success(tr("delistProductToast"));
     } catch {
       toast.error(`Could not delist product. Please retry.`);
     }
@@ -229,7 +231,7 @@ export function SellerProducts() {
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
               <Package className="h-5 w-5 text-indigo-400" />
-              Store Catalog & Inventory
+              {tr("productsCatalogTitle")}
             </h1>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium border ${isLiveConnected
@@ -239,17 +241,17 @@ export function SellerProducts() {
             >
               {isLiveConnected ? (
                 <>
-                  <Wifi className="h-2.5 w-2.5" /> Live Backend
+                  <Wifi className="h-2.5 w-2.5" /> {tr("liveBackendBadge")}
                 </>
               ) : (
                 <>
-                  <WifiOff className="h-2.5 w-2.5" /> Connecting...
+                  <WifiOff className="h-2.5 w-2.5" /> {tr("connectingBadge")}
                 </>
               )}
             </span>
           </div>
           <p className="text-xs text-zinc-400">
-            Manage your store listings, ETB prices, specifications, and warehouse stock
+            {tr("productsSubtitle")}
           </p>
         </div>
 
@@ -258,7 +260,7 @@ export function SellerProducts() {
             type="button"
             onClick={() => loadProducts()}
             disabled={isLoading}
-            title="Refresh Catalog from Backend"
+            title={tr("refreshBtn")}
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-indigo-400" : ""}`} />
@@ -270,7 +272,7 @@ export function SellerProducts() {
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-cyan-600 px-3 py-1.5 text-xs font-semibold text-white shadow-lg shadow-indigo-500/25 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add New Product</span>
+            <span>{tr("addProductBtn")}</span>
           </button>
         </div>
       </div>
@@ -280,58 +282,58 @@ export function SellerProducts() {
         <div className="space-y-1">
           <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-sm bg-sky-400" />
-            Posted Products
+            {tr("ribbonPostedTitle")}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="text-base font-bold font-mono text-sky-400">
               {totalPostedProductTypes.toLocaleString()}
             </span>
             <span className="text-[10px] text-zinc-500 font-sans">
-              product type{totalPostedProductTypes === 1 ? "" : "s"} listed
+              {tr("postedUnitsLabel")}
             </span>
           </div>
           <p className="text-[9.5px] text-zinc-500">
-            Across {totalCategoriesCount} categor{totalCategoriesCount === 1 ? "y" : "ies"}
+            {tr("ribbonAcrossItems", { count: totalCategoriesCount })}
           </p>
         </div>
 
         <div className="space-y-1">
           <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-sm bg-emerald-400" />
-            Products Sold
+            {tr("ribbonSoldTitle")}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="text-base font-bold font-mono text-emerald-400">
               {totalSoldProductTypes.toLocaleString()}
             </span>
             <span className="text-[10px] text-zinc-500 font-sans">
-              product{totalSoldProductTypes === 1 ? "" : "s"} purchased
+              {tr("unitsSoldLabel2")}
             </span>
           </div>
-          <p className="text-[9.5px] text-zinc-500">Via Telebirr, CBE &amp; Chapa</p>
+          <p className="text-[9.5px] text-zinc-500">{tr("ribbonViaChannels")}</p>
         </div>
 
         <div className="space-y-1">
           <span className="text-[10px] text-zinc-400 flex items-center gap-1.5 font-medium">
             <span className="h-2 w-2 rounded-sm bg-indigo-400" />
-            In Warehouse
+            {tr("ribbonInWarehouseTitle")}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="text-base font-bold font-mono text-white">
               {totalInStockProductTypes.toLocaleString()}
             </span>
             <span className="text-[10px] text-zinc-500 font-sans">
-              product{totalInStockProductTypes === 1 ? "" : "s"} in stock
+              {tr("inStockLabel")}
             </span>
           </div>
-          <p className="text-[9.5px] text-zinc-500">Available for checkout</p>
+          <p className="text-[9.5px] text-zinc-500">{tr("ribbonAvailableCheckout")}</p>
         </div>
 
         <div className="space-y-1">
           <div className="flex items-center justify-between text-[10px] text-zinc-400 font-medium">
             <span className="flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-sm bg-purple-400" />
-              Sell-Through Rate
+              {tr("ribbonSellThroughTitle")}
             </span>
             <span className="font-mono text-purple-300 font-bold">{overallSellThrough.toFixed(1)}%</span>
           </div>
@@ -341,7 +343,7 @@ export function SellerProducts() {
               style={{ width: `${Math.min(Math.max(overallSellThrough, 3), 100)}%` }}
             />
           </div>
-          <p className="text-[9.5px] text-zinc-500">Ratio of posted product types sold</p>
+          <p className="text-[9.5px] text-zinc-500">{tr("ribbonSellThroughDesc")}</p>
         </div>
       </div>
 
@@ -351,7 +353,7 @@ export function SellerProducts() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-400" />
           <input
             type="text"
-            placeholder="Search by title, SKU, or specs..."
+            placeholder={tr("searchProductsPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-lg bg-white/[0.04] border border-white/5 py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-zinc-500 focus:border-indigo-500/50 focus:outline-hidden"
@@ -364,7 +366,7 @@ export function SellerProducts() {
             onChange={(e) => setSelectedCategoryFilter(e.target.value)}
             className="rounded-lg bg-[#0d121f] border border-white/10 py-1.5 px-3 text-xs text-zinc-300 focus:border-indigo-500/50 focus:outline-hidden cursor-pointer"
           >
-            <option value="All Categories">All Categories ({products.length})</option>
+            <option value="All Categories">{tr("allCategoriesFilter")} ({products.length})</option>
             {categories.map((cat) => (
               <option key={cat} value={cat}>
                 {cat}
@@ -383,7 +385,7 @@ export function SellerProducts() {
                 }`}
             >
               <Layers className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Posted vs Sold</span>
+              <span className="hidden sm:inline">{tr("viewComparison")}</span>
             </button>
             <button
               type="button"
@@ -394,7 +396,7 @@ export function SellerProducts() {
                 }`}
             >
               <Table className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Inventory Table</span>
+              <span className="hidden sm:inline">{tr("viewTable")}</span>
             </button>
           </div>
         </div>
@@ -407,9 +409,9 @@ export function SellerProducts() {
             <div className="h-12 w-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-3">
               <Package className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-semibold text-white">No Products in Store Catalog</h3>
+            <h3 className="text-sm font-semibold text-white">{tr("emptyNoProductsTitle")}</h3>
             <p className="mt-1 text-xs text-zinc-400 max-w-sm">
-              Your store inventory is currently empty in the database. Add your first commercial listing to start receiving customer orders.
+              {tr("emptyNoProductsDesc")}
             </p>
             <button
               type="button"
@@ -417,7 +419,7 @@ export function SellerProducts() {
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-indigo-600/30 hover:brightness-110 transition-all cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add Your First Product</span>
+              <span>{tr("addProductBtn")}</span>
             </button>
           </div>
         ) : (
@@ -432,7 +434,7 @@ export function SellerProducts() {
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5">
                 <Package className="h-3.5 w-3.5 text-indigo-400" />
-                <span>Store Catalog Items</span>
+                <span>{tr("productsCatalogTitle")}</span>
               </span>
               <span className="text-[11px] text-zinc-400 font-mono">
                 {filteredProducts.length} listing{filteredProducts.length === 1 ? "" : "s"}
@@ -461,7 +463,7 @@ export function SellerProducts() {
                       )}
                       {isLow && (
                         <span className="absolute bottom-0 inset-x-0 bg-rose-600/90 text-[8px] font-bold text-center text-white py-0.5 uppercase tracking-wider">
-                          Low Stock
+                          {tr("lowStockBadge")}
                         </span>
                       )}
                     </div>
@@ -476,11 +478,11 @@ export function SellerProducts() {
                         </h4>
                         {isLow ? (
                           <span className="shrink-0 rounded-md bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 text-[9px] font-bold text-rose-300">
-                            Low Stock
+                            {tr("lowStockBadge")}
                           </span>
                         ) : (
                           <span className="shrink-0 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
-                            Active
+                            {tr("activeBadge")}
                           </span>
                         )}
                       </div>
@@ -502,15 +504,15 @@ export function SellerProducts() {
                   {/* 3-Pill Performance Ribbon */}
                   <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-white/[0.02] border border-white/5 p-2 text-center text-[10px]">
                     <div>
-                      <span className="text-zinc-500 block text-[9px]">Posted Units</span>
+                      <span className="text-zinc-500 block text-[9px]">{tr("postedUnitsLabel")}</span>
                       <span className="font-mono font-semibold text-sky-300">{posted}</span>
                     </div>
                     <div>
-                      <span className="text-zinc-500 block text-[9px]">Units Sold</span>
+                      <span className="text-zinc-500 block text-[9px]">{tr("unitsSoldLabel2")}</span>
                       <span className="font-mono font-bold text-emerald-400">{sold}</span>
                     </div>
                     <div>
-                      <span className="text-zinc-500 block text-[9px]">In Stock</span>
+                      <span className="text-zinc-500 block text-[9px]">{tr("inStockLabel")}</span>
                       <span className={`font-mono font-bold ${isLow ? "text-rose-400" : "text-white"}`}>
                         {p.stock}
                       </span>
@@ -547,7 +549,7 @@ export function SellerProducts() {
                         onClick={() => handleStockAdjust(p.id, 10)}
                         className="rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 text-[10.5px] font-bold text-emerald-300 active:scale-95 transition-all cursor-pointer"
                       >
-                        +10 Restock
+                        {tr("restockTenBtn")}
                       </button>
                       <button
                         type="button"
@@ -629,17 +631,17 @@ export function SellerProducts() {
 
                   <div className="flex items-center justify-between sm:justify-end gap-4 text-xs font-mono border-t sm:border-t-0 border-white/5 pt-2 sm:pt-0">
                     <div className="text-left sm:text-right">
-                      <span className="text-[9px] text-sky-400 block font-sans font-medium">Posted</span>
+                      <span className="text-[9px] text-sky-400 block font-sans font-medium">{tr("ribbonPostedTitle")}</span>
                       <span className="text-sky-300 font-semibold">{posted.toLocaleString()} units</span>
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[9px] text-emerald-400 block font-sans font-medium">Sold</span>
+                      <span className="text-[9px] text-emerald-400 block font-sans font-medium">{tr("ribbonSoldTitle")}</span>
                       <span className="text-emerald-400 font-bold">{sold.toLocaleString()} units</span>
                     </div>
 
                     <div className="hidden sm:block text-right w-24">
-                      <span className="text-[9px] text-purple-400 block font-sans font-medium">Sell-Through</span>
+                      <span className="text-[9px] text-purple-400 block font-sans font-medium">{tr("ribbonSellThroughTitle")}</span>
                       <div className="flex items-center gap-1.5 mt-0.5">
                         <div className="h-1.5 w-14 rounded-full bg-white/10 overflow-hidden">
                           <div
@@ -652,7 +654,7 @@ export function SellerProducts() {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[9px] text-zinc-400 block font-sans font-medium">Revenue</span>
+                      <span className="text-[9px] text-zinc-400 block font-sans font-medium">{tr("cardGrossSalesTitle")}</span>
                       <span className="text-zinc-100 font-bold">ETB {revenue.toLocaleString()}</span>
                     </div>
 
@@ -679,13 +681,13 @@ export function SellerProducts() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-white/[0.08] bg-white/[0.01] text-[11px] font-semibold text-zinc-400">
-                  <th className="py-2.5 px-3">Product Title</th>
-                  <th className="py-2.5 px-3">Category</th>
-                  <th className="py-2.5 px-3">SKU</th>
-                  <th className="py-2.5 px-3 text-right">Price (ETB)</th>
-                  <th className="py-2.5 px-3 text-center">Stock</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3">{tr("tableThProductTitle")}</th>
+                  <th className="py-2.5 px-3">{tr("tableThCategory")}</th>
+                  <th className="py-2.5 px-3">{tr("tableThSku")}</th>
+                  <th className="py-2.5 px-3 text-right">{tr("tableThPrice")}</th>
+                  <th className="py-2.5 px-3 text-center">{tr("tableThStock")}</th>
+                  <th className="py-2.5 px-3">{tr("tableThStatus")}</th>
+                  <th className="py-2.5 px-3 text-right">{tr("tableThActions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05]">
@@ -752,12 +754,12 @@ export function SellerProducts() {
                         {isLow ? (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-rose-400">
                             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                            Low Stock
+                            {tr("lowStockBadge")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
                             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                            Active
+                            {tr("activeBadge")}
                           </span>
                         )}
                       </td>

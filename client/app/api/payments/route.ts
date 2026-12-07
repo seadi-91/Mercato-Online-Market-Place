@@ -133,18 +133,58 @@ export async function GET(req: Request) {
       }
     }
 
-    if (conditions.length === 0 && !isAdmin) {
-      return NextResponse.json({ success: true, payments: [], payouts: [] });
-    }
+    const limitParam = parseInt(searchParams.get("limit") || "500", 10);
+    const limit = Math.min(Math.max(isNaN(limitParam) ? 500 : limitParam, 1), 1000);
 
     if (conditions.length > 0) {
       query += ` WHERE ${conditions.join(" AND ")}`;
     }
 
-    query += ` ORDER BY "createdAt" DESC LIMIT 200`;
+    query += ` ORDER BY "createdAt" DESC LIMIT ${limit}`;
 
     const result = await pool.query(query, values);
     let paymentRows = result.rows;
+
+    // When not querying for a specific seller/order/txRef, also include MercatoX Cards from mercatox_cards
+    if (!sellerId && !orderId && !txRef) {
+      try {
+        const cardRes = await pool.query(
+          `SELECT id, "cardNumber", "cardholderName", email, "phoneNumber", "themeId", balance, "initialAmount", "cardFee", "totalPaid", currency, status, "paymentMethod", "transactionReference", "chapaCheckoutUrl", "createdAt", "updatedAt" FROM mercatox_cards ORDER BY "createdAt" DESC LIMIT 100`
+        );
+        for (const c of cardRes.rows) {
+          paymentRows.push({
+            id: c.id,
+            transactionReference: c.transactionReference || `MX-CARD-${c.id.slice(0, 8)}`,
+            orderId: null,
+            customerId: null,
+            sellerId: null,
+            amount: Number(c.totalPaid || c.initialAmount || 0),
+            currency: c.currency || "ETB",
+            provider: (c.paymentMethod || "CARD").toUpperCase(),
+            status: c.status === "ACTIVE" ? "COMPLETED" : c.status === "PENDING" ? "PENDING" : c.status,
+            providerReference: c.transactionReference,
+            paymentReceiptUrl: c.chapaCheckoutUrl || null,
+            escrowStatus: "ESCROW_SETTLED",
+            metadata: {
+              isCard: true,
+              themeId: c.themeId,
+              cardholderName: c.cardholderName,
+              email: c.email,
+              phone: c.phoneNumber,
+              cardNumber: maskCardNumber(c.cardNumber),
+              balance: c.balance,
+              initialAmount: c.initialAmount,
+              cardFee: c.cardFee,
+              orderNumber: `CARD-${(c.themeId || "VIRTUAL").toUpperCase()}-${c.id.slice(0, 6).toUpperCase()}`,
+            },
+            createdAt: c.createdAt,
+            updatedAt: c.updatedAt || c.createdAt,
+          });
+        }
+      } catch (cardErr) {
+        console.warn("[Payments API] MercatoX cards query warning:", cardErr);
+      }
+    }
 
     // For seller queries, keep only order/product payments belonging to this seller (never another seller's subscription)
     if (sellerId) {
@@ -378,6 +418,44 @@ export async function GET(req: Request) {
           };
         }
 
+        if (payment.metadata?.isCard || meta.isCard) {
+          const cardNum = meta.cardNumber || maskCardNumber(payment.cardNumber);
+          const themeName = meta.themeId
+            ? meta.themeId.charAt(0).toUpperCase() + meta.themeId.slice(1)
+            : "Virtual";
+          return {
+            ...payment,
+            isCard: true,
+            isSubscription: false,
+            orderId: undefined,
+            orderNumber: meta.orderNumber || `CARD-${themeName.toUpperCase()}`,
+            customerName: meta.cardholderName || meta.fullName || "Cardholder",
+            customerPhone: meta.phone || meta.phoneNumber || "—",
+            customerEmail: meta.email || "",
+            deliveryAddress: `MercatoX Virtual Card • ${themeName} Edition`,
+            itemsSummary: `MercatoX ${themeName} Card (Balance: ETB ${Number(meta.balance || 0).toLocaleString()} • Fee: ETB ${Number(meta.cardFee || 0).toLocaleString()})`,
+            itemsCount: 1,
+            items: [
+              {
+                id: payment.id,
+                title: `MercatoX ${themeName} Card`,
+                name: `MercatoX Virtual Card (${cardNum})`,
+                quantity: 1,
+                unitPrice: Number(payment.amount || 0),
+                totalPrice: Number(payment.amount || 0),
+              },
+            ],
+            bankName: "MercatoX Virtual Card Payment",
+            verifiedAt: payment.createdAt,
+            provider: payment.provider || "CARD",
+            status: payment.status || "COMPLETED",
+            metadata: {
+              ...meta,
+              isCard: true,
+            },
+          };
+        }
+
         const ord = orderMap.get(payment.orderId);
         const rawDelivery = ord?.deliveryAddress || meta.deliveryAddress || meta.pendingOrder?.deliveryAddress || {};
         const delivery =
@@ -427,6 +505,7 @@ export async function GET(req: Request) {
 
         const resolvedCustomerPhone =
           meta.phoneNumber ||
+          meta.phone ||
           meta.payerPhone ||
           meta.pendingOrder?.customerPhone ||
           delivery.buyerPhone ||
@@ -464,6 +543,20 @@ export async function GET(req: Request) {
           sanitizedMetadata.cardNumber = maskCardNumber(sanitizedMetadata.cardNumber);
         }
 
+        const rawProvider = (payment.provider || "").toUpperCase();
+        let resolvedBank = meta.bankName;
+        if (!resolvedBank) {
+          if (rawProvider.includes("BANK") || rawProvider.includes("CBE")) {
+            resolvedBank = "Commercial Bank of Ethiopia (CBE)";
+          } else if (rawProvider.includes("TELEBIRR")) {
+            resolvedBank = "Telebirr SuperApp (Escrow)";
+          } else if (rawProvider.includes("CARD")) {
+            resolvedBank = "MercatoX Card Payment";
+          } else {
+            resolvedBank = "Chapa Hosted Escrow";
+          }
+        }
+
         return {
           ...payment,
           metadata: sanitizedMetadata,
@@ -499,7 +592,7 @@ export async function GET(req: Request) {
               ? itemsList.map((i: any) => `${i.title} (x${i.quantity})`).join(", ")
               : `${meta.itemCount || meta.itemsCount || 1} item(s)`,
           verifiedAt: meta.verifiedAt || null,
-          bankName: meta.bankName || null,
+          bankName: resolvedBank,
           depositorName: meta.depositorName || null,
           bankTransactionRef: meta.bankTransactionRef || null,
           maskedCardNumber: maskCardNumber(meta.cardNumber),

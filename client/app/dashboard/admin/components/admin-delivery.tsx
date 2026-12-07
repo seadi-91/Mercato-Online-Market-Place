@@ -139,82 +139,84 @@ function validateDriverForm(
     plateNumber: string;
     drivingLicense: string;
   },
-  isEditMode: boolean = false
+  isEditMode: boolean = false,
+  language: string = "en"
 ): DriverFormErrors {
   const errors: DriverFormErrors = {};
+  const isAm = language === "am";
 
   // 1. Full Name: minimum 3 chars, at least 2 words (first & father name)
   const trimmedName = values.name.trim();
   if (!trimmedName) {
-    errors.name = "ሙሉ ስም ማስገባት ግዴታ ነው (Full name is required)";
+    errors.name = isAm ? "ሙሉ ስም ማስገባት ግዴታ ነው" : "Full name is required";
   } else if (trimmedName.length < 3) {
-    errors.name = "ስም ቢያንስ 3 ፊደላት መሆን አለበት (Name must be at least 3 characters)";
+    errors.name = isAm ? "ስም ቢያንስ 3 ፊደላት መሆን አለበት" : "Name must be at least 3 characters";
   } else {
     const words = trimmedName.split(/\s+/).filter(Boolean);
     if (words.length < 2) {
-      errors.name = "እባክዎ የመጀመሪያ እና የአባት ስም ያስገቡ (Please enter first and father name)";
+      errors.name = isAm ? "እባክዎ የመጀመሪያ እና የአባት ስም ያስገቡ" : "Please enter first and father name";
     }
   }
 
   // 2. Ethiopian phone number format
   const cleanPhone = values.phone.replace(/[\s-]/g, "");
   if (!cleanPhone) {
-    errors.phone = "ስልክ ቁጥር ማስገባት ግዴታ ነው (Phone number is required)";
+    errors.phone = isAm ? "ስልክ ቁጥር ማስገባት ግዴታ ነው" : "Phone number is required";
   } else if (!/^(\+251[79]\d{8}|0[79]\d{8})$/.test(cleanPhone)) {
-    errors.phone = "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (e.g. 0911234567 ወይም 0712345678)";
+    errors.phone = isAm ? "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ 0911234567)" : "Please enter a valid Ethiopian phone number (e.g. 0911234567)";
   }
 
   // 3. Email Validation
   const trimmedEmail = values.email.trim();
   if (!trimmedEmail) {
-    errors.email = "ኢሜይል ማስገባት ግዴታ ነው (Email is required)";
+    errors.email = isAm ? "ኢሜይል ማስገባት ግዴታ ነው" : "Email is required";
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)) {
-    errors.email = "ትክክለኛ ኢሜይል አድራሻ ያስገቡ (e.g. driver@mercatox.et)";
+    errors.email = isAm ? "ትክክለኛ ኢሜይል አድራሻ ያስገቡ" : "Please enter a valid email address (e.g. driver@mercatox.et)";
   }
 
   // 4. Default Password Validation (Required in Add mode)
   if (!isEditMode) {
     if (!values.password || values.password.trim().length === 0) {
-      errors.password = "የመጀመሪያ ፓስወርድ ማስገባት ግዴታ ነው (Default password is required)";
+      errors.password = isAm ? "የመጀመሪያ ፓስወርድ ማስገባት ግዴታ ነው" : "Default password is required";
     } else if (values.password.trim().length < 6) {
-      errors.password = "ፓስወርድ ቢያንስ 6 ፊደላት/ቁጥሮች መሆን አለበት (Min 6 characters)";
+      errors.password = isAm ? "ፓስወርድ ቢያንስ 6 ፊደላት/ቁጥሮች መሆን አለበት" : "Password must be at least 6 characters";
     }
   }
 
   // 5. Vehicle Type Validation
   if (!values.vehicleType) {
-    errors.vehicleType = "የተሽከርካሪ አይነት መምረጥ ግዴታ ነው (Vehicle type required)";
+    errors.vehicleType = isAm ? "የተሽከርካሪ አይነት መምረጥ ግዴታ ነው" : "Vehicle type is required";
   }
 
   // 6. Plate Number Validation: at least 4 characters
   const trimmedPlate = values.plateNumber.trim();
   if (!trimmedPlate) {
-    errors.plateNumber = "የታርጋ ቁጥር ማስገባት ግዴታ ነው (License plate is required)";
+    errors.plateNumber = isAm ? "የታርጋ ቁጥር ማስገባት ግዴታ ነው" : "License plate is required";
   } else if (trimmedPlate.length < 4) {
-    errors.plateNumber = "የታርጋ ቁጥር ቢያንስ 4 ፊደላት/ቁጥሮች መሆን አለበት (Min 4 chars)";
+    errors.plateNumber = isAm ? "የታርጋ ቁጥር ቢያንስ 4 ፊደላት/ቁጥሮች መሆን አለበት" : "License plate must be at least 4 characters";
   }
 
   // 7. Vehicle Model/Make Validation
   const trimmedModel = values.vehicleModel.trim();
   if (!trimmedModel) {
-    errors.vehicleModel = "የተሽከርካሪ ሞዴል ማስገባት ግዴታ ነው (e.g. Boxer 150, Toyota Vitz)";
+    errors.vehicleModel = isAm ? "የተሽከርካሪ ሞዴል ማስገባት ግዴታ ነው" : "Vehicle model is required";
   } else if (trimmedModel.length < 2) {
-    errors.vehicleModel = "የተሽከርካሪ ሞዴል ቢያንስ 2 ፊደላት መሆን አለበት";
+    errors.vehicleModel = isAm ? "የተሽከርካሪ ሞዴል ቢያንስ 2 ፊደላት መሆን አለበት" : "Vehicle model must be at least 2 characters";
   }
 
   // 8. Driving License Validation
   const trimmedLicense = values.drivingLicense.trim();
   if (!trimmedLicense) {
-    errors.drivingLicense = "የመንጃ ፍቃድ ቁጥር ማስገባት ግዴታ ነው (Driving license required)";
+    errors.drivingLicense = isAm ? "የመንጃ ፍቃድ ቁጥር ማስገባት ግዴታ ነው" : "Driving license is required";
   } else if (trimmedLicense.length < 3) {
-    errors.drivingLicense = "የመንጃ ፍቃድ ቁጥር ቢያንስ 3 ፊደላት መሆን አለበት";
+    errors.drivingLicense = isAm ? "የመንጃ ፍቃድ ቁጥር ቢያንስ 3 ፊደላት መሆን አለበት" : "Driving license must be at least 3 characters";
   }
 
   return errors;
 }
 
 export function AdminDelivery() {
-  const { t, tZone } = useTranslation();
+  const { t, tZone, language } = useTranslation();
   const [riders, setRiders] = useState<DeliveryRider[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -549,12 +551,13 @@ export function AdminDelivery() {
         plateNumber: newPlateNumber,
         drivingLicense: newDrivingLicense,
       },
-      false
+      false,
+      language
     );
 
     setAddErrors(errors);
     if (Object.keys(errors).length > 0) {
-      toast.error("እባክዎ የተሳሳቱ መረጃዎችን ያስተካክሉ (Please resolve validation errors)");
+      toast.error(language === "am" ? "እባክዎ የተሳሳቱ መረጃዎችን ያስተካክሉ" : "Please resolve validation errors");
       return;
     }
 
@@ -688,12 +691,13 @@ export function AdminDelivery() {
         plateNumber: editPlateNumber,
         drivingLicense: editDrivingLicense,
       },
-      true
+      true,
+      language
     );
 
     setEditErrors(errors);
     if (Object.keys(errors).length > 0) {
-      toast.error("እባክዎ የተሳሳቱ መረጃዎችን ያስተካክሉ (Please resolve validation errors)");
+      toast.error(language === "am" ? "እባክዎ የተሳሳቱ መረጃዎችን ያስተካክሉ" : "Please resolve validation errors");
       return;
     }
 
@@ -735,8 +739,8 @@ export function AdminDelivery() {
         )
       );
 
-      toast.success("የአሽከርካሪ እና የተሽከርካሪ መረጃ ተስተካክሏል!", {
-        description: `${editName.trim()} (${editPlateNumber.trim().toUpperCase()}) updated in backend database.`,
+      toast.success(language === "am" ? "የአሽከርካሪ እና የተሽከርካሪ መረጃ ተስተካክሏል!" : "Driver and vehicle details updated successfully!", {
+        description: `${editName.trim()} (${editPlateNumber.trim().toUpperCase()}) updated successfully.`,
       });
       setEditingRider(null);
     } catch (err: any) {
@@ -1058,10 +1062,10 @@ export function AdminDelivery() {
         >
           <div className="flex items-center gap-2">
             <Bike className="h-4 w-4 text-cyan-400" />
-            <span>Fleet &amp; Couriers (የአሽከርካሪዎች ዝርዝር)</span>
+            <span>{language === "am" ? "የአሽከርካሪዎች ዝርዝር" : "Fleet & Couriers"}</span>
           </div>
           <span className="rounded-full bg-cyan-500/20 px-2 py-0.5 text-[10px] text-cyan-300 font-mono">
-            {riders.length} Drivers in DB
+            {riders.length} Drivers
           </span>
         </button>
 
@@ -1084,7 +1088,7 @@ export function AdminDelivery() {
             </span>
           ) : (
             <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] text-indigo-300 font-mono">
-              {orders.length} Orders in DB
+              {orders.length} Total Orders
             </span>
           )}
         </button>
@@ -1230,7 +1234,7 @@ export function AdminDelivery() {
         <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5 text-[10.5px]">
             <span>←</span>
-            <span>ወደ ጎን ያሸብልሉ (Swipe to scroll)</span>
+            <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸትት" : "Swipe to scroll"}</span>
             <span>→</span>
           </span>
           <span className="text-[10px] font-mono text-cyan-400 font-semibold">{filtered.length} Couriers</span>
@@ -1256,7 +1260,7 @@ export function AdminDelivery() {
                   <td colSpan={8} className="py-12 text-center text-zinc-400">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <RefreshCw className="h-6 w-6 animate-spin text-cyan-400" />
-                      <span>Loading delivery staff from backend database...</span>
+                      <span>Loading couriers...</span>
                     </div>
                   </td>
                 </tr>
@@ -1269,12 +1273,12 @@ export function AdminDelivery() {
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white">
-                          {riders.length === 0 ? "No Couriers in Database (ምንም አሽከርካሪ አልተገኘም)" : "No Couriers Match Search Filters"}
+                          {riders.length === 0 ? (language === "am" ? "ምንም አሽከርካሪ አልተገኘም" : "No Couriers Registered") : (language === "am" ? "ምንም አሽከርካሪ አልተገኘም" : "No Couriers Match Search Filters")}
                         </h4>
                         <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                           {riders.length === 0
-                            ? "All courier and delivery staff are fetched live from the PostgreSQL database. Click below to onboard your first courier."
-                            : "Try clearing your search query or adjusting status filters to find couriers."}
+                            ? (language === "am" ? "ምንም አሽከርካሪ እስካሁን አልተመዘገበም። የመጀመሪያውን አሽከርካሪ ለመመዝገብ ከታች ያለውን ይጫኑ።" : "No couriers are currently registered in the fleet. Click below to onboard your first courier.")
+                            : (language === "am" ? "የፍለጋ ቃሉን ወይም ፊልተሩን በማስተካከል እንደገና ይሞክሩ።" : "Try clearing your search query or adjusting status filters to find couriers.")}
                         </p>
                       </div>
                       {riders.length === 0 ? (
@@ -1644,49 +1648,49 @@ export function AdminDelivery() {
         </div>
 
         {/* Unassigned Orders */}
-        <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-3.5 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-medium text-zinc-300">Awaiting Courier (ያልተመደቡ)</span>
-            <div className="rounded-lg bg-amber-500/20 p-1.5 text-amber-300">
-              <Clock className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-300 truncate">{language === "am" ? "ያልተመደቡ" : "Awaiting Courier"}</span>
+            <div className="rounded-lg bg-amber-500/20 p-1 sm:p-1.5 text-amber-300">
+              <Clock className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-2 text-2xl font-bold font-mono text-white">
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white">
             {unassignedOrders.length} Pending
           </h3>
-          <p className="text-[10px] text-amber-300 mt-0.5">
-            Ready for driver assignment
+          <p className="text-[9.5px] sm:text-[10px] text-amber-300 truncate mt-1">
+            Ready for dispatch
           </p>
         </div>
 
         {/* Active In-Transit */}
-        <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-b from-cyan-500/15 via-[#0d121f] to-[#0d121f] p-3.5 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-cyan-500/30 bg-gradient-to-b from-cyan-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-medium text-zinc-300">In Transit (በጉዞ ላይ)</span>
-            <div className="rounded-lg bg-cyan-500/20 p-1.5 text-cyan-300">
-              <Truck className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-300 truncate">{language === "am" ? "በጉዞ ላይ" : "In Transit"}</span>
+            <div className="rounded-lg bg-cyan-500/20 p-1 sm:p-1.5 text-cyan-300">
+              <Truck className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-2 text-2xl font-bold font-mono text-white">
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white">
             {inTransitOrders.length} On the Road
           </h3>
-          <p className="text-[10px] text-cyan-300 mt-0.5">
-            Live courier fulfillment in progress
+          <p className="text-[9.5px] sm:text-[10px] text-cyan-300 truncate mt-1">
+            Live courier fulfillment
           </p>
         </div>
 
         {/* Completed */}
-        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-3.5 shadow-xl backdrop-blur-xl">
+        <div className="relative overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-b from-emerald-500/15 via-[#0d121f] to-[#0d121f] p-2.5 sm:p-3 shadow-xl backdrop-blur-xl">
           <div className="flex items-center justify-between text-zinc-400 text-xs">
-            <span className="font-medium text-zinc-300">Completed (የተጠናቀቁ)</span>
-            <div className="rounded-lg bg-emerald-500/20 p-1.5 text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
+            <span className="text-[10.5px] sm:text-[11px] font-medium text-zinc-300 truncate">{language === "am" ? "የተጠናቀቁ" : "Completed"}</span>
+            <div className="rounded-lg bg-emerald-500/20 p-1 sm:p-1.5 text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" />
             </div>
           </div>
-          <h3 className="mt-2 text-2xl font-bold font-mono text-white">
+          <h3 className="mt-1 sm:mt-1.5 text-base sm:text-lg font-bold font-mono text-white">
             {deliveredOrders.length} Fulfilled
           </h3>
-          <p className="text-[10px] text-emerald-300 mt-0.5">
+          <p className="text-[9.5px] sm:text-[10px] text-emerald-300 truncate mt-1">
             Verified package drop-offs
           </p>
         </div>
@@ -1713,8 +1717,8 @@ export function AdminDelivery() {
             onChange={(e) => setSelectedDriverFilter(e.target.value)}
             className="h-8 rounded-lg border border-white/10 bg-[#141b2d] px-2.5 text-xs text-zinc-200 outline-none focus:border-cyan-500 cursor-pointer max-w-[230px]"
           >
-            <option value="ALL">All Drivers & Couriers (ሁሉም)</option>
-            <option value="UNASSIGNED">Unassigned Orders Only (ያልተመደቡ ብቻ)</option>
+            <option value="ALL">{language === "am" ? "ሁሉም አሽከርካሪዎች" : "All Drivers & Couriers"}</option>
+            <option value="UNASSIGNED">{language === "am" ? "ያልተመደቡ ብቻ" : "Unassigned Orders Only"}</option>
             {riders.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name} · {r.vehicleType} ({r.plateNumber})
@@ -1814,7 +1818,7 @@ export function AdminDelivery() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 px-2.5 py-1 text-xs font-bold text-white shadow-md shadow-amber-500/20 hover:brightness-110 active:scale-95 transition-all cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Assign Driver (አሽከርካሪ መድብ)</span>
+                    <span>{language === "am" ? "አሽከርካሪ መድብ" : "Assign Driver"}</span>
                   </button>
                 </div>
               </div>
@@ -1829,7 +1833,7 @@ export function AdminDelivery() {
         <div className="sm:hidden flex items-center justify-between px-3.5 py-2 border-b border-white/5 bg-white/[0.02] text-[11px] text-zinc-400">
           <span className="flex items-center gap-1.5 text-[10.5px]">
             <span>←</span>
-            <span>ወደ ጎን ያሸብልሉ (Swipe to scroll)</span>
+            <span>{language === "am" ? "ወደ ጎን ያሸብልሉ" : language === "om" ? "Gara cinaatti daddabarsaa" : language === "ti" ? "ብጎኒ ኣንሸራትቱ" : "Swipe horizontally to view table"}</span>
             <span>→</span>
           </span>
           <span className="text-[10px] font-mono text-indigo-400 font-semibold">{filteredDeliveryOrders.length} Shipments</span>
@@ -1867,12 +1871,12 @@ export function AdminDelivery() {
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white">
-                          {orders.length === 0 ? "No Deliveries in Database (ምንም ትዕዛዝ አልተገኘም)" : "No Orders Match Current Filters"}
+                          {orders.length === 0 ? (language === "am" ? "ምንም ትዕዛዝ አልተገኘም" : "No Deliveries Registered") : (language === "am" ? "ምንም ትዕዛዝ አልተገኘም" : "No Orders Match Current Filters")}
                         </h4>
                         <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
                           {orders.length === 0
-                            ? "Orders submitted by customers needing delivery dispatch will automatically load here in real time from the database."
-                            : "Try clearing your search query or driver filter to view all shipments."}
+                            ? (language === "am" ? "የደንበኞች ትዕዛዝ ሲደርስ በዚህ ገጽ ላይ በቀጥታ ይዘረዘራል።" : "Orders submitted by customers needing delivery dispatch will automatically load here in real time.")
+                            : (language === "am" ? "የፍለጋ ቃሉን ወይም ፊልተሩን በማስተካከል እንደገና ይሞክሩ።" : "Try clearing your search query or driver filter to view all shipments.")}
                         </p>
                       </div>
                       <button
@@ -1881,7 +1885,7 @@ export function AdminDelivery() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-zinc-300 hover:text-white transition-colors cursor-pointer"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        <span>Refresh Orders DB</span>
+                        <span>{language === "am" ? "ትዕዛዞችን አድስ" : "Refresh Orders"}</span>
                       </button>
                     </div>
                   </td>
@@ -1972,7 +1976,7 @@ export function AdminDelivery() {
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-400 border border-amber-500/30">
                             <AlertTriangle className="h-3 w-3" />
-                            <span>Unassigned (አልተመደበም)</span>
+                            <span>{language === "am" ? "አልተመደበም" : "Unassigned"}</span>
                           </span>
                         )}
                       </td>
@@ -2704,7 +2708,7 @@ export function AdminDelivery() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white">
-                    Edit Driver & Vehicle (የአሽከርካሪ ማስተካከያ)
+                    {language === "am" ? "የአሽከርካሪ እና የተሽከርካሪ ማስተካከያ" : "Edit Driver & Vehicle"}
                   </h3>
                   <p className="text-[10.5px] text-zinc-400">
                     Update profile, contact, assigned vehicle, plate #, and operating zone.
@@ -2988,7 +2992,9 @@ export function AdminDelivery() {
                   disabled={isSavingEdit}
                   className="rounded-lg bg-gradient-to-r from-indigo-500 to-cyan-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/25 hover:brightness-110 active:scale-[0.99] cursor-pointer disabled:opacity-50"
                 >
-                  {isSavingEdit ? "Saving..." : "Save Changes (አስቀምጥ)"}
+                  {isSavingEdit
+                    ? (language === "am" ? "በማስቀመጥ ላይ..." : "Saving...")
+                    : (language === "am" ? "ለውጦችን አስቀምጥ" : "Save Changes")}
                 </button>
               </div>
             </form>
@@ -3051,7 +3057,7 @@ export function AdminDelivery() {
                         <CheckCircle2 className="h-6 w-6" />
                       </div>
                       <h4 className="text-sm font-semibold text-white">
-                        No Active Deliveries Assigned (ምንም የተመደበ ስራ የለም)
+                        {language === "am" ? "ምንም የተመደበ ስራ የለም" : "No Active Deliveries Assigned"}
                       </h4>
                       <p className="mt-1 text-xs text-zinc-400 max-w-sm mx-auto">
                         This courier has no active deliveries on hand. You can assign unassigned orders to them from the Dispatch Board.
@@ -3154,8 +3160,8 @@ export function AdminDelivery() {
                                   <Check className="h-3 w-3" />
                                   <span>
                                     {order.status === "READY_FOR_PICKUP"
-                                      ? "Mark In Transit (በማጓጓዝ ላይ)"
-                                      : "Mark Delivered (ደርሷል)"}
+                                      ? (language === "am" ? "በማጓጓዝ ላይ" : "Mark In Transit")
+                                      : (language === "am" ? "ደርሷል" : "Mark Delivered")}
                                   </span>
                                 </button>
                               )}
@@ -3173,7 +3179,7 @@ export function AdminDelivery() {
                                 className="inline-flex items-center gap-1 rounded-lg bg-indigo-500/20 px-2.5 py-1 text-xs font-semibold text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 transition-colors cursor-pointer"
                               >
                                 <RotateCcw className="h-3 w-3" />
-                                <span>Reassign (ለሌላ ቀይር)</span>
+                                <span>{language === "am" ? "ለሌላ ቀይር" : "Reassign"}</span>
                               </button>
 
                               <button
@@ -3201,7 +3207,7 @@ export function AdminDelivery() {
                 onClick={() => setInspectingDriverTasks(null)}
                 className="rounded-lg bg-white/10 px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/15 cursor-pointer"
               >
-                Close (ዝጋ)
+                {language === "am" ? "ዝጋ" : "Close"}
               </button>
             </div>
           </div>
@@ -3220,7 +3226,7 @@ export function AdminDelivery() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    Assign Delivery Courier (አሽከርካሪ መድብ)
+                    {language === "am" ? "አሽከርካሪ መድብ" : "Assign Delivery Courier"}
                   </h3>
                   <p className="text-xs text-zinc-400">
                     Order <span className="font-mono font-bold text-cyan-300">#{orderToAssign.orderNumber}</span> · Total ETB {orderToAssign.amount.toLocaleString()}
@@ -3256,7 +3262,7 @@ export function AdminDelivery() {
                 <span className={orderToAssign.assignedDriver ? "text-cyan-300 font-semibold" : "text-amber-400 font-medium"}>
                   {orderToAssign.assignedDriver
                     ? `${orderToAssign.assignedDriver.name} (${orderToAssign.assignedDriver.plateNumber})`
-                    : "Unassigned (አልተመደበም)"}
+                    : (language === "am" ? "አልተመደበም" : "Unassigned")}
                 </span>
               </div>
             </div>
@@ -3277,7 +3283,7 @@ export function AdminDelivery() {
                   }`}
                 >
                   <Bike className="h-3.5 w-3.5" />
-                  <span>IN_TRANSIT (በማጓጓዝ ላይ)</span>
+                  <span>{language === "am" ? "በማጓጓዝ ላይ" : "In Transit"}</span>
                 </button>
                 <button
                   type="button"
@@ -3289,7 +3295,7 @@ export function AdminDelivery() {
                   }`}
                 >
                   <Package className="h-3.5 w-3.5" />
-                  <span>READY_FOR_PICKUP (ለመጫን ዝግጁ)</span>
+                  <span>{language === "am" ? "ለመጫን ዝግጁ" : "Ready for Pickup"}</span>
                 </button>
               </div>
             </div>
@@ -3421,7 +3427,7 @@ export function AdminDelivery() {
                 ) : (
                   <>
                     <Check className="h-3.5 w-3.5" />
-                    <span>Confirm & Assign Driver (አሽከርካሪ መድብ)</span>
+                    <span>{language === "am" ? "አሽከርካሪ መድብ" : "Confirm & Assign Driver"}</span>
                   </>
                 )}
               </button>

@@ -24,6 +24,7 @@ import { useSubscriptionStore } from "@/store/subscription-store";
 import { useAuthStore } from "@/store/auth-store";
 import { initializeChapaCheckout } from "@/lib/api/payment";
 import { toast } from "sonner";
+import { useSellerTranslation } from "@/lib/i18n/seller-translations";
 
 interface SubscriptionPaymentModalProps {
   plan: SubscriptionPlan;
@@ -38,6 +39,7 @@ export function SubscriptionPaymentModal({
   onClose,
   onSuccess,
 }: SubscriptionPaymentModalProps) {
+  const { tr } = useSellerTranslation();
   const { user } = useAuthStore();
   const { subscribe } = useSubscriptionStore();
 
@@ -190,12 +192,10 @@ export function SubscriptionPaymentModal({
             </div>
             <div>
               <h3 className="text-lg font-bold text-white">
-                Subscription Activated!
+                {tr("modalSuccessTitle")}
               </h3>
               <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
-                You are now subscribed to{" "}
-                <span className="text-indigo-300 font-semibold">{plan.name}</span>.
-                Your enhanced store privileges and volume discounts are now live.
+                {tr("modalSuccessDesc", { plan: plan.name })}
               </p>
             </div>
             <button
@@ -203,7 +203,7 @@ export function SubscriptionPaymentModal({
               onClick={onClose}
               className="mt-4 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 font-semibold text-xs text-white shadow-lg shadow-indigo-500/25 hover:brightness-110 transition-all cursor-pointer"
             >
-              Back to Dashboard
+              {tr("modalBackToDashboard")}
             </button>
           </div>
         ) : (
@@ -221,7 +221,7 @@ export function SubscriptionPaymentModal({
                 )}
               </div>
               <h3 className="text-lg font-bold text-white mt-1">
-                Subscribe to {plan.name}
+                {tr("modalSubscribeTitle", { plan: plan.name })}
               </h3>
               <p className="text-xs text-zinc-400 mt-0.5">{plan.description}</p>
             </div>
@@ -229,13 +229,13 @@ export function SubscriptionPaymentModal({
             {/* Plan Price Summary Box */}
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3.5 flex items-center justify-between">
               <div>
-                <p className="text-[11px] text-zinc-400 font-medium">Billing Period</p>
+                <p className="text-[11px] text-zinc-400 font-medium">{tr("modalBillingPeriod")}</p>
                 <p className="text-xs font-semibold text-zinc-200 capitalize">
                   {plan.billingPeriod} Cycle (Auto-Renewable)
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] text-zinc-400 font-medium">Amount Due</p>
+                <p className="text-[11px] text-zinc-400 font-medium">{tr("modalAmountDue")}</p>
                 <p className="text-base font-extrabold text-white font-mono">
                   {isFree ? "FREE" : `${plan.price.toLocaleString()} ETB`}
                 </p>
@@ -247,7 +247,7 @@ export function SubscriptionPaymentModal({
                 {/* Payment Method Selector */}
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-2">
-                    Select Payment Method
+                    {tr("modalSelectPaymentMethod")}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     {/* Telebirr */}
@@ -506,23 +506,23 @@ export function SubscriptionPaymentModal({
                 {isProcessing ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin text-white" />
-                    <span>Processing Payment...</span>
+                    <span>{tr("modalProcessingPayment")}</span>
                   </>
                 ) : isFree ? (
                   <>
                     <CheckCircle2 className="h-4 w-4" />
-                    <span>Activate Free Plan</span>
+                    <span>{tr("modalActivateFree")}</span>
                   </>
                 ) : paymentMethod === "CHAPA" ? (
                   <>
                     <ExternalLink className="h-4 w-4 text-cyan-200" />
-                    <span>Pay {plan.price.toLocaleString()} ETB via Chapa</span>
+                    <span>{tr("modalPayViaChapa", { amount: plan.price.toLocaleString() })}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="h-4 w-4" />
-                    <span>Pay {plan.price.toLocaleString()} ETB & Subscribe</span>
+                    <span>{tr("modalPayAndSubscribe", { amount: plan.price.toLocaleString() })}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}
