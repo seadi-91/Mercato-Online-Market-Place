@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/widgets/cards/product_card.dart';
 
-/// Swipeable Hero Banner Carousel mirroring MercatoX homepage deals & escrow branding.
+/// Swipeable Hero Banner Carousel powered strictly by live HTTP imagery.
 class CustomerHeroBanner extends StatefulWidget {
   final VoidCallback onShopNow;
   final VoidCallback onCardPromoTap;
@@ -27,7 +28,7 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
       String subtitle,
       String cta,
       List<Color> colors,
-      IconData icon,
+      String imageUrl,
       bool isCardSlide,
     })
   >
@@ -39,7 +40,8 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
           'Fast Addis Ababa delivery & safe Telebirr / Chapa checkout with SMS OTP release.',
       cta: 'Shop Marketplace',
       colors: [AppColors.brandPrimary, AppColors.brandSecondary],
-      icon: Icons.verified_user_rounded,
+      imageUrl:
+          'https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=1000&auto=format&fit=crop&q=80',
       isCardSlide: false,
     ),
     (
@@ -49,17 +51,19 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
           'Verified Bole & Mercato electronics storefronts with official warranties.',
       cta: 'Explore Deals',
       colors: [AppColors.brandWholesale, Color(0xFFEA580C)],
-      icon: Icons.bolt_rounded,
+      imageUrl:
+          'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=1000&auto=format&fit=crop&q=80',
       isCardSlide: false,
     ),
     (
-      tag: 'MERCATOX VIRTUAL CARD',
-      title: 'Instant Cashback & Seamless Checkout',
+      tag: 'ARTISAN HERITAGE & PERKS',
+      title: 'Specialty Buna, Leather Crafts & Virtual Card',
       subtitle:
-          'Pay effortlessly across all stores and earn cashback rewards on every order.',
+          'Shop verified Ethiopian makers & earn instant cashback on every purchase.',
       cta: 'View Card Perks',
       colors: [AppColors.brandRetail, Color(0xFF0D9488)],
-      icon: Icons.credit_card_rounded,
+      imageUrl:
+          'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=1000&auto=format&fit=crop&q=80',
       isCardSlide: true,
     ),
   ];
@@ -75,7 +79,7 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
     return Column(
       children: [
         SizedBox(
-          height: 178,
+          height: 196,
           child: PageView.builder(
             controller: _pageController,
             itemCount: _slides.length,
@@ -85,47 +89,64 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Container(
-                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        slide.colors.first.withValues(alpha: 0.34),
-                        slide.colors.last.withValues(alpha: 0.16),
-                        AppColors.authCardBg,
-                      ],
-                    ),
+                    borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: slide.colors.first.withValues(alpha: 0.42),
+                      color: slide.colors.first.withValues(alpha: 0.48),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: slide.colors.first.withValues(alpha: 0.16),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
+                        color: slide.colors.first.withValues(alpha: 0.22),
+                        blurRadius: 22,
+                        offset: const Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: Row(
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      Expanded(
+                      // Live HTTP Hero Background Photograph
+                      ProductPhotoView(
+                        imageUrl: slide.imageUrl,
+                        placeholderColors: slide.colors,
+                      ),
+
+                      // Multi-stop sleek dark scrim so typography pops
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              const Color(0xFF0B0B16).withValues(alpha: 0.96),
+                              AppColors.authCardBg.withValues(alpha: 0.80),
+                              slide.colors.first.withValues(alpha: 0.22),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 15,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
+                                horizontal: 9,
+                                vertical: 3.5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.35),
+                                color: Colors.black.withValues(alpha: 0.55),
                                 borderRadius: BorderRadius.circular(99),
                                 border: Border.all(
                                   color: slide.colors.last.withValues(
-                                    alpha: 0.45,
+                                    alpha: 0.65,
                                   ),
                                 ),
                               ),
@@ -147,7 +168,7 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 16.5,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.textPrimary,
                                 height: 1.2,
@@ -162,22 +183,35 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 color: AppColors.textSecondary,
-                                height: 1.3,
+                                height: 1.32,
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             GestureDetector(
                               onTap: slide.isCardSlide
                                   ? widget.onCardPromoTap
                                   : widget.onShopNow,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 5.5,
+                                  horizontal: 13,
+                                  vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(8),
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.white,
+                                      Colors.white.withValues(alpha: 0.92),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.30,
+                                      ),
+                                      blurRadius: 10,
+                                    ),
+                                  ],
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -190,7 +224,7 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
                                         color: AppColors.backgroundDark,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    const SizedBox(width: 5),
                                     const Icon(
                                       Icons.arrow_forward_rounded,
                                       size: 13,
@@ -201,23 +235,6 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 68,
-                        height: 68,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.08),
-                          border: Border.all(
-                            color: slide.colors.last.withValues(alpha: 0.40),
-                          ),
-                        ),
-                        child: Icon(
-                          slide.icon,
-                          size: 32,
-                          color: Colors.white.withValues(alpha: 0.92),
                         ),
                       ),
                     ],
@@ -236,13 +253,13 @@ class _CustomerHeroBannerState extends State<CustomerHeroBanner> {
             final active = _currentPage == i;
             return AnimatedContainer(
               duration: const Duration(milliseconds: 220),
-              width: active ? 20 : 6,
+              width: active ? 24 : 6,
               height: 6,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(99),
                 gradient: active ? AppColors.primaryCtaGradient : null,
-                color: active ? null : Colors.white.withValues(alpha: 0.20),
+                color: active ? null : AppColors.borderHover,
               ),
             );
           }),

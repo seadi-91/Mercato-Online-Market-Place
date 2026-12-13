@@ -73,4 +73,47 @@ class AppColors {
     end: Alignment.topRight,
     colors: [brandPrimary, brandPrimaryLight, brandSecondaryLight],
   );
+
+  // Adaptive Light / Dark / System Theme Helpers
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color scaffoldBg(BuildContext context) =>
+      isDark(context) ? backgroundDark : surfaceLight;
+
+  static Color surfaceBg(BuildContext context) =>
+      isDark(context) ? surfaceDark : backgroundLight;
+
+  static Color cardBg(BuildContext context) =>
+      isDark(context) ? authCardBg : backgroundLight;
+
+  static Color navBg(BuildContext context) =>
+      isDark(context) ? const Color(0xFF0C0F19) : backgroundLight;
+
+  static Color drawerBg(BuildContext context) =>
+      isDark(context) ? const Color(0xFF0A0D18) : surfaceLight;
+
+  static Color inkPrimary(BuildContext context) =>
+      isDark(context) ? textPrimary : textDark;
+
+  static Color inkSecondary(BuildContext context) =>
+      isDark(context) ? textSecondary : const Color(0xFF334155);
+
+  static Color inkMuted(BuildContext context) =>
+      isDark(context) ? textMuted : textMutedLight;
+
+  static Color inkSubtle(BuildContext context) =>
+      isDark(context) ? textSubtle : const Color(0xFF94A3B8);
+
+  static Color adaptiveBorder(BuildContext context) =>
+      isDark(context) ? borderDefault : borderLight;
+
+  static Color adaptiveBorderSubtle(BuildContext context) =>
+      isDark(context) ? borderSubtle : const Color(0xFFE2E8F0);
+
+  static Color adaptiveGlass(BuildContext context) =>
+      isDark(context) ? glassLight : const Color(0xFFF1F5F9);
+
+  static Color accentText(BuildContext context) =>
+      isDark(context) ? brandSecondaryLight : brandPrimary;
 }

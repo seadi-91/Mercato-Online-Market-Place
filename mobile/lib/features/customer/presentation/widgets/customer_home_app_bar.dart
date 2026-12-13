@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 
-/// Modern mobile top app bar for logged-in Customers with MercatoX badge,
-/// tappable delivery location selector, and notification / wishlist shortcuts.
+/// Clean mobile top app bar for Customers with MercatoX emblem,
+/// greeting, tappable Addis Ababa delivery zone, and Wishlist shortcut.
 class CustomerHomeAppBar extends StatelessWidget {
   final String customerEmail;
   final String selectedZone;
   final int wishlistCount;
   final VoidCallback onZoneTap;
   final VoidCallback onWishlistTap;
-  final VoidCallback onNotificationTap;
 
   const CustomerHomeAppBar({
     super.key,
@@ -18,11 +17,18 @@ class CustomerHomeAppBar extends StatelessWidget {
     required this.wishlistCount,
     required this.onZoneTap,
     required this.onWishlistTap,
-    required this.onNotificationTap,
   });
+
+  String get _friendlyName {
+    final prefix = customerEmail.split('@').first.trim();
+    if (prefix.isEmpty) return 'Customer';
+    return prefix[0].toUpperCase() + prefix.substring(1);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.accentText(context);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
@@ -34,14 +40,7 @@ class CustomerHomeAppBar extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: AppColors.brandLogoGradient,
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: AppColors.borderDefault),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.brandPrimaryLight.withValues(alpha: 0.28),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
             ),
             alignment: Alignment.center,
             child: const Text(
@@ -53,9 +52,9 @@ class CustomerHomeAppBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 11),
 
-          // Deliver To / Customer Greeting
+          // Greeting + Tappable Delivery Zone Selector
           Expanded(
             child: GestureDetector(
               onTap: onZoneTap,
@@ -64,13 +63,17 @@ class CustomerHomeAppBar extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Text(
-                        'MercatoX',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                          letterSpacing: -0.3,
+                      Flexible(
+                        child: Text(
+                          'Selam, $_friendlyName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.inkPrimary(context),
+                            letterSpacing: -0.3,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -84,47 +87,47 @@ class CustomerHomeAppBar extends StatelessWidget {
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
                             color: AppColors.brandSecondary.withValues(
-                              alpha: 0.35,
+                              alpha: 0.30,
                             ),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'CUSTOMER',
                           style: TextStyle(
-                            fontSize: 8.5,
+                            fontSize: 8,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.brandSecondaryLight,
-                            letterSpacing: 0.5,
+                            color: accent,
+                            letterSpacing: 0.4,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 2.5),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_rounded,
                         size: 12,
-                        color: AppColors.brandSecondaryLight,
+                        color: accent,
                       ),
                       const SizedBox(width: 3),
                       Flexible(
                         child: Text(
-                          'Deliver to $selectedZone',
+                          selectedZone,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textMuted,
+                            color: AppColors.inkMuted(context),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: 14,
-                        color: AppColors.textMuted,
+                        color: AppColors.inkMuted(context),
                       ),
                     ],
                   ),
@@ -138,15 +141,8 @@ class CustomerHomeAppBar extends StatelessWidget {
           _HeaderIconButton(
             icon: Icons.favorite_border_rounded,
             badgeCount: wishlistCount,
+            badgeColor: AppColors.error,
             onTap: onWishlistTap,
-          ),
-          const SizedBox(width: 8),
-
-          // Notifications Bell
-          _HeaderIconButton(
-            icon: Icons.notifications_none_rounded,
-            showDot: true,
-            onTap: onNotificationTap,
           ),
         ],
       ),
@@ -157,13 +153,13 @@ class CustomerHomeAppBar extends StatelessWidget {
 class _HeaderIconButton extends StatelessWidget {
   final IconData icon;
   final int badgeCount;
-  final bool showDot;
+  final Color badgeColor;
   final VoidCallback onTap;
 
   const _HeaderIconButton({
     required this.icon,
     this.badgeCount = 0,
-    this.showDot = false,
+    this.badgeColor = AppColors.brandPrimary,
     required this.onTap,
   });
 
@@ -178,11 +174,15 @@ class _HeaderIconButton extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: AppColors.authCardBg,
+              color: AppColors.surfaceBg(context),
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: AppColors.borderDefault),
+              border: Border.all(color: AppColors.adaptiveBorderSubtle(context)),
             ),
-            child: Icon(icon, size: 19, color: AppColors.textSecondary),
+            child: Icon(
+              icon,
+              size: 19,
+              color: AppColors.inkSecondary(context),
+            ),
           ),
           if (badgeCount > 0)
             Positioned(
@@ -191,31 +191,20 @@ class _HeaderIconButton extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                 decoration: BoxDecoration(
-                  color: AppColors.brandPrimary,
+                  color: badgeColor,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: AppColors.backgroundDark, width: 1.5),
+                  border: Border.all(
+                    color: AppColors.scaffoldBg(context),
+                    width: 1.5,
+                  ),
                 ),
                 child: Text(
                   '$badgeCount',
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: 8.5,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                   ),
-                ),
-              ),
-            )
-          else if (showDot)
-            Positioned(
-              top: 7,
-              right: 8,
-              child: Container(
-                width: 7,
-                height: 7,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.brandSecondaryLight,
-                  border: Border.all(color: AppColors.authCardBg, width: 1),
                 ),
               ),
             ),

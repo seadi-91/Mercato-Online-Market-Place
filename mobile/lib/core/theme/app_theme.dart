@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
+/// Global theme mode controller supporting Dark, Light, and System themes.
+final ValueNotifier<ThemeMode> appThemeModeNotifier = ValueNotifier<ThemeMode>(
+  ThemeMode.dark,
+);
+
 /// Application ThemeData definitions matching MercatoX web Dark & Light modes.
 class AppTheme {
   AppTheme._();
@@ -88,6 +93,10 @@ class AppTheme {
       secondary: AppColors.brandSecondary,
       surface: AppColors.backgroundLight,
       error: AppColors.error,
+      onPrimary: AppColors.textPrimary,
+      onSecondary: AppColors.textPrimary,
+      onSurface: AppColors.textDark,
+      onError: AppColors.textPrimary,
     );
 
     return ThemeData(
@@ -95,6 +104,19 @@ class AppTheme {
       brightness: Brightness.light,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.surfaceLight,
+      dividerColor: AppColors.borderLight,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.textDark,
+        contentTextStyle: const TextStyle(
+          color: AppColors.textPrimary,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w500,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }
