@@ -3,14 +3,28 @@ import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/cards/product_card.dart';
+import '../models/customer_order_record.dart';
+import '../utils/order_receipt_pdf_service.dart';
 import '../widgets/customer_bottom_nav.dart';
 import '../widgets/customer_cart_view.dart';
 import '../widgets/customer_demo_catalog.dart';
 import '../widgets/customer_hero_banner.dart';
 import '../widgets/customer_home_app_bar.dart';
+<<<<<<< Updated upstream
 import '../widgets/customer_sidebar_drawer.dart';
 import '../widgets/customer_stories_and_actions.dart';
 import 'customer_checkout_screen.dart';
+=======
+import '../widgets/customer_orders_view.dart';
+import '../widgets/customer_profile_view.dart';
+import '../widgets/customer_sidebar_drawer.dart';
+import '../widgets/customer_stories_and_actions.dart';
+import 'customer_checkout_screen.dart';
+import 'customer_order_detail_screen.dart';
+import 'customer_order_receipt_screen.dart';
+import 'customer_settings_screen.dart';
+import 'customer_wishlist_screen.dart';
+>>>>>>> Stashed changes
 import 'product_detail_screen.dart';
 
 /// Modern Mobile Application Home Page for logged-in Customers (`customer@gmail.com`).
@@ -58,35 +72,81 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   bool _smsOtpAlertsEnabled = true;
   final Set<String> _favoriteIds = {'prod-elec-1', 'prod-agri-1'};
   final Map<String, int> _cartQuantities = {'prod-agri-1': 1};
-  final List<
-    ({
-      String number,
-      String title,
-      String status,
-      String escrow,
-      String amount,
-      String otp,
-      Color color,
-    })
-  >
-  _orders = [
-    (
+  final List<CustomerOrderRecord> _orders = [
+    CustomerOrderRecord(
       number: 'MX-2026-9041',
       title: 'Yirgacheffe Specialty Coffee (2kg)',
       status: 'IN TRANSIT',
-      escrow: 'ESCROW HELD',
-      amount: 'ETB 2,450',
+      paymentStatus: 'PAID • ESCROW HELD',
+      escrowStatus: 'ESCROW HELD',
+      paymentMethod: 'Telebirr SuperApp',
+      deliveryAddress: 'Bole Medhanialem, Woreda 03, Addis Ababa',
+      deliverySpeed: 'Same-Day Express Courier',
+      timeWindow: 'Morning (9:00 AM - 12:00 PM)',
+      landmark: 'Near Edna Mall, Cameroon St.',
+      recipientName: 'Dawit Kebede',
+      recipientPhone: '+251 911 234 567',
+      orderDate: 'Dec 12, 2026 • 10:15 AM',
+      createdAt: DateTime(2026, 12, 12, 10, 15),
       otp: 'OTP: 4829',
-      color: AppColors.brandSecondary,
+      subtotal: 2450,
+      deliveryFee: 0,
+      discount: 0,
+      totalAmount: 2450,
+      statusColor: AppColors.brandSecondary,
+      items: const [
+        CustomerOrderItem(
+          name: 'Yirgacheffe Specialty Coffee (2kg)',
+          qty: 1,
+          unitPrice: 2450,
+          shopName: 'Kaffa Highland Roasters',
+          marketZone: 'Mercato Wholesale Hub',
+          imageUrl:
+              'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=600&auto=format&fit=crop&q=80',
+          galleryImages: [
+            'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=600&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&auto=format&fit=crop&q=80',
+          ],
+        ),
+      ],
     ),
-    (
+    CustomerOrderRecord(
       number: 'MX-2026-8812',
       title: 'Traditional Clay Jebena Ceremony Set',
       status: 'DELIVERED',
-      escrow: 'RELEASED',
-      amount: 'ETB 4,500',
+      paymentStatus: 'PAID • COMPLETED',
+      escrowStatus: 'RELEASED',
+      paymentMethod: 'Chapa (Cards / Awash)',
+      deliveryAddress: 'Piassa City Center, Addis Ababa',
+      deliverySpeed: 'Standard Addis Courier',
+      timeWindow: 'Afternoon (2:00 PM - 5:00 PM)',
+      landmark: 'Opposite St. George Cathedral',
+      recipientName: 'Dawit Kebede',
+      recipientPhone: '+251 911 234 567',
+      orderDate: 'Dec 08, 2026 • 04:40 PM',
+      createdAt: DateTime(2026, 12, 8, 16, 40),
       otp: 'Completed',
-      color: AppColors.brandRetail,
+      subtotal: 4320,
+      deliveryFee: 180,
+      discount: 0,
+      totalAmount: 4500,
+      statusColor: AppColors.brandRetail,
+      items: const [
+        CustomerOrderItem(
+          name: 'Traditional Clay Jebena Ceremony Set',
+          qty: 1,
+          unitPrice: 4320,
+          shopName: 'Piassa Heritage Crafts',
+          marketZone: 'Piassa City Center',
+          imageUrl:
+              'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+          galleryImages: [
+            'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+            'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=600&auto=format&fit=crop&q=80',
+          ],
+        ),
+      ],
     ),
   ];
 
@@ -1624,19 +1684,80 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
             final otpCode =
                 '${4100 + ((result.finalTotal.round() + _orders.length * 73) % 5800)}';
 
+            final now = DateTime.now();
+            final orderItems = cartEntries
+                .map(
+                  (e) => CustomerOrderItem(
+                    name: e.product.name,
+                    qty: e.qty,
+                    unitPrice: e.product.price,
+                    shopName: e.product.shopName,
+                    marketZone: e.product.marketZone,
+                    imageUrl: e.product.imageUrl,
+                    galleryImages: e.product.allImages,
+                  ),
+                )
+                .toList();
+            final computedDeliveryFee =
+                (result.finalTotal - subtotal + promoDiscount)
+                    .clamp(0.0, double.infinity);
+
+            final newOrder = CustomerOrderRecord(
+              number: orderNum,
+              title:
+                  '$orderTitle • ${result.recipientName} (${result.streetWoreda})',
+              status: 'ESCROW LOCKED',
+              paymentStatus: 'PAID • ${result.paymentMethod}',
+              escrowStatus: 'PAID • ${result.paymentMethod}',
+              paymentMethod: result.paymentMethod,
+              deliveryAddress:
+                  '${result.streetWoreda}, ${result.subCityZone}, ${result.city}',
+              deliverySpeed: result.deliverySpeed,
+              timeWindow: result.timeWindow,
+              landmark: result.landmarkHouse,
+              recipientName: result.recipientName,
+              recipientPhone: result.phoneNumber,
+              orderDate: '',
+              createdAt: now,
+              otp: 'OTP: $otpCode',
+              subtotal: subtotal,
+              deliveryFee: computedDeliveryFee,
+              discount: promoDiscount,
+              totalAmount: result.finalTotal,
+              statusColor: AppColors.brandRetail,
+              items: orderItems,
+            );
+
             setState(() {
               _selectedZone = result.subCityZone;
               _selectedPaymentMethod = result.paymentMethod;
-              _orders.insert(0, (
-                number: orderNum,
-                title:
-                    '$orderTitle • ${result.recipientName} (${result.streetWoreda})',
-                status: 'ESCROW LOCKED',
-                escrow: 'PAID • ${result.paymentMethod}',
-                amount: formatEtb(result.finalTotal),
-                otp: 'OTP: $otpCode',
-                color: AppColors.brandRetail,
-              ));
+              _orders.insert(
+                0,
+                CustomerOrderRecord(
+                  number: newOrder.number,
+                  title: newOrder.title,
+                  status: newOrder.status,
+                  paymentStatus: newOrder.paymentStatus,
+                  escrowStatus: newOrder.escrowStatus,
+                  paymentMethod: newOrder.paymentMethod,
+                  deliveryAddress: newOrder.deliveryAddress,
+                  deliverySpeed: newOrder.deliverySpeed,
+                  timeWindow: newOrder.timeWindow,
+                  landmark: newOrder.landmark,
+                  recipientName: newOrder.recipientName,
+                  recipientPhone: newOrder.recipientPhone,
+                  orderDate:
+                      '${newOrder.formattedDateOnly} • ${newOrder.formattedTimeOnly}',
+                  createdAt: now,
+                  otp: newOrder.otp,
+                  subtotal: newOrder.subtotal,
+                  deliveryFee: newOrder.deliveryFee,
+                  discount: newOrder.discount,
+                  totalAmount: newOrder.totalAmount,
+                  statusColor: newOrder.statusColor,
+                  items: newOrder.items,
+                ),
+              );
               _cartQuantities.clear();
               _appliedPromoCode = null;
               _currentTabIndex = 3;
@@ -1725,145 +1846,205 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // =========================================================================
   // TAB 3: CUSTOMER ORDERS & ESCROW TRACKING
   // =========================================================================
-  Widget _buildOrdersTab() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      children: [
-        Text(
-          'My Orders & Escrow',
-          style: TextStyle(
-            fontSize: 19,
-            fontWeight: FontWeight.w800,
-            color: AppColors.inkPrimary(context),
+  void _openOrderReceipt(CustomerOrderRecord order) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomerOrderReceiptScreen(
+          order: order,
+          customerEmail: widget.customerEmail,
+        ),
+      ),
+    );
+  }
+
+  void _openOrderDetail(CustomerOrderRecord order) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomerOrderDetailScreen(
+          order: order,
+          customerEmail: widget.customerEmail,
+          onViewReceipt: () => _openOrderReceipt(order),
+          onDownloadPdf: () => _downloadOrderPdf(order),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteOrder(CustomerOrderRecord order) async {
+    final isDark = AppColors.isDark(context);
+    final dangerColor = isDark ? AppColors.errorLight : AppColors.error;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return AlertDialog(
+          backgroundColor: AppColors.cardBg(ctx),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: AppColors.adaptiveBorder(ctx)),
           ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Track shipments and share your 4-digit SMS OTP on delivery.',
-          style: TextStyle(fontSize: 12, color: AppColors.inkMuted(context)),
-        ),
-        const SizedBox(height: 16),
-        ..._orders.map((ord) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceBg(context),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.adaptiveBorderSubtle(context)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ord.number,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.inkPrimary(context),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ord.color.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                          color: ord.color.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Text(
-                        ord.status,
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                          color: ord.color,
-                        ),
-                      ),
-                    ),
-                  ],
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          title: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  ord.title,
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: dangerColor,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  'Delete Order?',
                   style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.inkSecondary(context),
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.inkPrimary(ctx),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Are you sure you want to delete order ${order.number}? This action cannot be undone.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.inkMuted(ctx),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppColors.adaptiveGlass(ctx),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.adaptiveBorderSubtle(ctx),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        ord.amount,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.inkPrimary(context),
-                        ),
+                    Text(
+                      order.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkPrimary(ctx),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Wrap(
-                        alignment: WrapAlignment.end,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.adaptiveGlass(context),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: AppColors.adaptiveBorder(context),
-                              ),
-                            ),
-                            child: Text(
-                              ord.escrow,
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.inkMuted(context),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            ord.otp,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: ord.color,
-                            ),
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '${formatEtb(order.totalAmount)} • ${order.status}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.accentText(ctx),
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      side: BorderSide(color: AppColors.adaptiveBorder(ctx)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      foregroundColor: AppColors.inkPrimary(ctx),
+                    ),
+                    child: const Text(
+                      'Cancel',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                    ),
+                    child: const Text(
+                      'Delete Order',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
-          );
-        }),
-      ],
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _orders.removeWhere((o) => o.number == order.number);
+    });
+    _showToast(
+      'Deleted order ${order.number}',
+      iconColor: AppColors.errorLight,
+    );
+  }
+
+  Future<void> _downloadOrderPdf(CustomerOrderRecord order) async {
+    final result = await OrderReceiptPdfService.downloadReceiptPdf(
+      order,
+      customerEmail: widget.customerEmail,
+    );
+    if (!mounted) return;
+    final kb = (result.bytes.length / 1024).toStringAsFixed(1);
+    _showToast('Downloaded ${result.fileName} ($kb KB)');
+  }
+
+  Widget _buildOrdersTab() {
+    return CustomerOrdersView(
+      orders: _orders,
+      onViewReceipt: _openOrderReceipt,
+      onDownloadPdf: _downloadOrderPdf,
+      onViewDetail: _openOrderDetail,
+      onDeleteOrder: _confirmDeleteOrder,
     );
   }
 

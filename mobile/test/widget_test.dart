@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mercatox_mobile/core/theme/app_colors.dart';
 import 'package:mercatox_mobile/core/theme/app_theme.dart';
+import 'package:mercatox_mobile/features/customer/presentation/models/customer_order_record.dart';
 import 'package:mercatox_mobile/features/customer/presentation/screens/customer_home_screen.dart';
+<<<<<<< Updated upstream
+=======
+import 'package:mercatox_mobile/features/customer/presentation/utils/order_receipt_pdf_service.dart';
+import 'package:mercatox_mobile/features/customer/presentation/widgets/customer_home_app_bar.dart';
+>>>>>>> Stashed changes
 import 'package:mercatox_mobile/main.dart';
 
 void main() {
@@ -223,7 +229,95 @@ void main() {
     await tester.tap(find.textContaining('Confirm Order • ETB'));
     await tester.pumpAndSettle();
     expect(find.text('My Orders & Escrow'), findsOneWidget);
-    expect(find.textContaining('Woreda 03, Cameroon St.'), findsOneWidget);
+    expect(find.textContaining('Woreda 03, Cameroon St.'), findsWidgets);
+    expect(find.text('All Orders'), findsOneWidget);
+    expect(find.text('3 orders'), findsOneWidget);
+    expect(find.text('Dec 12, 2026'), findsWidgets);
+    expect(find.byIcon(Icons.more_vert_rounded), findsWidgets);
+    expect(
+      tester.getCenter(find.byIcon(Icons.more_vert_rounded).first).dx,
+      greaterThan(280),
+    );
+    expect(tester.takeException(), isNull);
+
+    // Dismiss order confirmation toast before opening left 3-dot dropdown menu
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // Open left 3-dot dropdown -> View Detail -> verify full product/photos/time/origin/delivery/payment
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Receipt'), findsOneWidget);
+    expect(find.text('Download Receipt'), findsOneWidget);
+    expect(find.text('View Detail'), findsOneWidget);
+    expect(find.text('Delete'), findsOneWidget);
+
+    await tester.tap(find.text('View Detail'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Details'), findsOneWidget);
+    expect(find.textContaining('Order Time:'), findsOneWidget);
+    expect(find.textContaining('Ordered Products & Photos'), findsOneWidget);
+    expect(find.textContaining('Photo 1 /'), findsOneWidget);
+    expect(find.text('PURCHASED FROM'), findsOneWidget);
+    expect(find.textContaining('Source Hub:'), findsOneWidget);
+    expect(find.text('Payment Status & Summary'), findsOneWidget);
+    expect(find.text('Delivery Address & Contact'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Navigate to Receipt from Order Detail screen, test Print Options & Download PDF
+    await tester.tap(find.text('View Receipt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Receipt'), findsOneWidget);
+    expect(find.text('MERCATOX ETHIOPIA'), findsOneWidget);
+    expect(find.text('Print Receipt'), findsOneWidget);
+    expect(find.text('Download PDF'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Print Receipt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print Order Receipt'), findsOneWidget);
+    await tester.tap(find.text('80mm Thermal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Print Now'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sent to print (80mm Thermal)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Download PDF'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('PDF ready:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Pop Receipt -> pop Order Detail -> test Delete confirmation dialog
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // Tapping Delete asks confirmation first (does NOT delete automatically)
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Order?'), findsOneWidget);
+    expect(find.textContaining('Are you sure you want to delete order'), findsOneWidget);
+    expect(find.text('3 orders'), findsOneWidget);
+
+    // Tapping Cancel keeps the order intact
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 orders'), findsOneWidget);
+
+    // Re-open Delete and confirm -> removes order
+    await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete Order'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 orders'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Go back to Home and open Product Detail Page from a product card
@@ -241,5 +335,52 @@ void main() {
     expect(find.text('Product Details'), findsOneWidget);
     expect(find.text('Specifications'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('OrderReceiptPdfService generates valid A4 and 80mm thermal PDF bytes', () async {
+    final order = CustomerOrderRecord(
+      number: 'MX-2026-9041',
+      title: 'Yirgacheffe Specialty Coffee (2kg)',
+      status: 'IN TRANSIT',
+      escrowStatus: 'ESCROW HELD',
+      paymentMethod: 'Telebirr SuperApp',
+      deliveryAddress: 'Bole Medhanialem, Addis Ababa',
+      recipientName: 'Dawit Kebede',
+      recipientPhone: '+251 911 234 567',
+      orderDate: 'Dec 12, 2026',
+      createdAt: DateTime(2026, 12, 12, 10, 15),
+      otp: 'OTP: 4829',
+      subtotal: 2450,
+      deliveryFee: 0,
+      discount: 0,
+      totalAmount: 2450,
+      statusColor: AppColors.brandSecondary,
+      items: const [
+        CustomerOrderItem(
+          name: 'Yirgacheffe Specialty Coffee (2kg)',
+          qty: 1,
+          unitPrice: 2450,
+          shopName: 'Kaffa Highland Roasters',
+          marketZone: 'Mercato Wholesale Hub',
+          imageUrl: 'https://example.com/coffee.jpg',
+        ),
+      ],
+    );
+
+    final a4Bytes = await OrderReceiptPdfService.buildReceiptPdf(
+      order,
+      customerEmail: 'customer@gmail.com',
+      thermal80mm: false,
+    );
+    expect(a4Bytes.length, greaterThan(500));
+    expect(String.fromCharCodes(a4Bytes.take(5)), '%PDF-');
+
+    final thermalBytes = await OrderReceiptPdfService.buildReceiptPdf(
+      order,
+      customerEmail: 'customer@gmail.com',
+      thermal80mm: true,
+    );
+    expect(thermalBytes.length, greaterThan(500));
+    expect(String.fromCharCodes(thermalBytes.take(5)), '%PDF-');
   });
 }
