@@ -461,59 +461,27 @@ class ProductCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         GestureDetector(
                           onTap: onAddToCart,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  gradient: AppColors.primaryCtaGradient,
-                                  borderRadius: BorderRadius.circular(10),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.brandPrimary.withValues(
-                                        alpha: 0.35,
-                                      ),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.add_shopping_cart_rounded,
-                                  size: 15,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              if (cartQuantity > 0)
-                                Positioned(
-                                  top: -5,
-                                  right: -5,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4.5,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.brandRetail,
-                                      borderRadius: BorderRadius.circular(99),
-                                      border: Border.all(
-                                        color: AppColors.authCardBg,
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '$cartQuantity',
-                                      style: const TextStyle(
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.black,
-                                      ),
-                                    ),
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              gradient: AppColors.primaryCtaGradient,
+                              borderRadius: BorderRadius.circular(10),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.brandPrimary.withValues(
+                                    alpha: 0.35,
                                   ),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 2),
                                 ),
-                            ],
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.add_shopping_cart_rounded,
+                              size: 15,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],

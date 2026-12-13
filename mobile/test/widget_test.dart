@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mercatox_mobile/core/theme/app_colors.dart';
 import 'package:mercatox_mobile/core/theme/app_theme.dart';
 import 'package:mercatox_mobile/features/customer/presentation/screens/customer_home_screen.dart';
+import 'package:mercatox_mobile/features/customer/presentation/widgets/customer_home_app_bar.dart';
 import 'package:mercatox_mobile/main.dart';
+import 'package:mercatox_mobile/shared/widgets/cards/product_card.dart';
 
 void main() {
   testWidgets('MercatoX mobile login, customer home, and register UI flow test', (
@@ -240,6 +242,196 @@ void main() {
     expect(find.text('1 / 3'), findsOneWidget);
     expect(find.text('Product Details'), findsOneWidget);
     expect(find.text('Specifications'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Pop Product Detail and inspect Profile & Settings pages on compact 360x780 @ 1.2x
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profile').last);
+    await tester.pumpAndSettle();
+    expect(find.text('My Profile'), findsOneWidget);
+    expect(find.text('Dawit Kebede'), findsNWidgets(2));
+    expect(find.text('Account Details'), findsOneWidget);
+    expect(find.text('Delivery & Payment Preferences'), findsOneWidget);
+    expect(find.text('+251 911 234 567'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Open dedicated Settings page from Profile header button
+    await tester.tap(find.text('Settings').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Settings & Preferences'), findsOneWidget);
+    expect(find.text('APPEARANCE & DISPLAY'), findsOneWidget);
+    expect(find.text('NOTIFICATIONS & ALERTS'), findsOneWidget);
+    expect(find.text('SECURITY & ESCROW PRIVACY'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Pop back to Profile and verify Wishlist screen renders cleanly at 360x780 @ 1.2x
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+    final savedFavTile = find.text('Saved Favorites');
+    await tester.ensureVisible(savedFavTile);
+    await tester.pumpAndSettle();
+    await tester.tap(savedFavTile);
+    await tester.pumpAndSettle();
+    expect(find.text('My Wishlist'), findsOneWidget);
+    expect(find.text('Move All to Cart (2)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Wishlist supports trash, clear all, move to cart, and auto-removal', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
+        home: const CustomerHomeScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 1. Tap top AppBar Wishlist button -> opens CustomerWishlistScreen with 2 saved items
+    await tester.tap(find.byIcon(Icons.favorite_border_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('My Wishlist'), findsOneWidget);
+    expect(find.text('Move to Cart'), findsNothing);
+    expect(find.text('Move All to Cart (2)'), findsOneWidget);
+    expect(
+      find.text('Flagship Pro 5G Smartphone (256GB / 12GB RAM)'),
+      findsOneWidget,
+    );
+
+    // 2. Delete an individual wishlist product with red trash icon -> drops to 1 item
+    await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Move All to Cart (1)'), findsOneWidget);
+
+    // 3. Move remaining item(s) to cart -> automatically removes from wishlist
+    await tester.tap(find.text('Move All to Cart (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Wishlist is Empty'), findsOneWidget);
+    expect(find.textContaining('Go to Cart ('), findsOneWidget);
+
+    // 4. Return to Home, favorite a product, then add it to cart -> auto-removed from wishlist
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+
+    final phoneCard = find
+        .text('Flagship Pro 5G Smartphone (256GB / 12GB RAM)')
+        .first;
+    await tester.ensureVisible(phoneCard);
+    await tester.pumpAndSettle();
+    await tester.tap(phoneCard);
+    await tester.pumpAndSettle();
+
+    // Favorite inside Product Detail, then back out
+    await tester.tap(find.byIcon(Icons.favorite_border_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded).first);
+    await tester.pumpAndSettle();
+
+    // Scroll back up to AppBar, open Wishlist and verify product is there
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    final appBarWishlistBtn = find.descendant(
+      of: find.byType(CustomerHomeAppBar),
+      matching: find.byIcon(Icons.favorite_border_rounded),
+    );
+    await tester.ensureVisible(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Move All to Cart (1)'), findsOneWidget);
+
+    // Tap product card in Wishlist -> Add to Cart inside Detail -> auto-removes from Wishlist
+    await tester.tap(
+      find.text('Flagship Pro 5G Smartphone (256GB / 12GB RAM)').first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Add to Cart •'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Wishlist is Empty'), findsOneWidget);
+
+    // 5. Pop back, favorite a ProductCard, move via icon-only Cart button, then test Clear All
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    // ProductCard cart buttons must NOT display a green count badge on Home/Explore
+    expect(
+      find.descendant(
+        of: find.byType(ProductCard),
+        matching: find.text('1'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ProductCard),
+        matching: find.text('2'),
+      ),
+      findsNothing,
+    );
+    final firstCardHeart = find.descendant(
+      of: find.byType(ProductCard).first,
+      matching: find.byIcon(Icons.favorite_border_rounded),
+    );
+    await tester.ensureVisible(firstCardHeart);
+    await tester.pumpAndSettle();
+    await tester.tap(firstCardHeart);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Move All to Cart (1)'), findsOneWidget);
+
+    // Tap icon-only cart button on card -> moves to cart & clears from wishlist
+    await tester.tap(find.byIcon(Icons.add_shopping_cart_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Your Wishlist is Empty'), findsOneWidget);
+
+    // Pop back, favorite again, open Wishlist, and test Clear All
+    await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded).first);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    // ProductCard cart buttons must NOT display a green count badge on Home/Explore
+    expect(
+      find.descendant(
+        of: find.byType(ProductCard),
+        matching: find.text('1'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ProductCard),
+        matching: find.text('2'),
+      ),
+      findsNothing,
+    );
+    await tester.ensureVisible(firstCardHeart);
+    await tester.pumpAndSettle();
+    await tester.tap(firstCardHeart);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(appBarWishlistBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Clear All'), findsOneWidget);
+    await tester.tap(find.text('Clear All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Wishlist is Empty'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

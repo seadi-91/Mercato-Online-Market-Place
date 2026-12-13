@@ -8,9 +8,12 @@ import '../widgets/customer_cart_view.dart';
 import '../widgets/customer_demo_catalog.dart';
 import '../widgets/customer_hero_banner.dart';
 import '../widgets/customer_home_app_bar.dart';
+import '../widgets/customer_profile_view.dart';
 import '../widgets/customer_sidebar_drawer.dart';
 import '../widgets/customer_stories_and_actions.dart';
 import 'customer_checkout_screen.dart';
+import 'customer_settings_screen.dart';
+import 'customer_wishlist_screen.dart';
 import 'product_detail_screen.dart';
 
 /// Modern Mobile Application Home Page for logged-in Customers (`customer@gmail.com`).
@@ -56,7 +59,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   int _unreadNotifications = 2;
   bool _pushNotificationsEnabled = true;
   bool _smsOtpAlertsEnabled = true;
-  final Set<String> _favoriteIds = {'prod-elec-1', 'prod-agri-1'};
+  final Set<String> _favoriteIds = {'prod-elec-1', 'prod-fash-1'};
   final Map<String, int> _cartQuantities = {'prod-agri-1': 1};
   final List<
     ({
@@ -143,12 +146,23 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     });
   }
 
-  void _addToCart(MobileProductItem product) {
+  void _commitToCart(MobileProductItem product, int quantity) {
+    late final bool removedFromWishlist;
     setState(() {
-      _cartQuantities[product.id] = (_cartQuantities[product.id] ?? 0) + 1;
+      _cartQuantities[product.id] =
+          (_cartQuantities[product.id] ?? 0) + quantity;
+      removedFromWishlist = _favoriteIds.remove(product.id);
     });
-    _showToast('Added "${product.name}" to cart');
+    _showToast(
+      removedFromWishlist
+          ? 'Moved "${product.name}" from Wishlist to Cart'
+          : quantity > 1
+          ? 'Added $quantity × "${product.name}" to cart'
+          : 'Added "${product.name}" to cart',
+    );
   }
+
+  void _addToCart(MobileProductItem product) => _commitToCart(product, 1);
 
   void _showZoneSelectorSheet() {
     showModalBottomSheet<void>(
@@ -233,162 +247,45 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   }
 
   void _showFavoritesSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.cardBg(context),
-      isScrollControlled: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        side: BorderSide(color: AppColors.adaptiveBorder(context)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final favProducts = CustomerDemoCatalog.products
-                .where((p) => _favoriteIds.contains(p.id))
-                .toList();
+    final favProducts = CustomerDemoCatalog.products
+        .where((p) => _favoriteIds.contains(p.id))
+        .toList();
 
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Saved Favorites',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.inkPrimary(ctx),
-                          ),
-                        ),
-                        Text(
-                          '${favProducts.length} saved',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.accentText(ctx),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (favProducts.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Text(
-                            'Tap the heart icon on any product to save it here.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppColors.inkMuted(ctx),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 340),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          itemCount: favProducts.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (_, idx) {
-                            final item = favProducts[idx];
-                            return Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: AppColors.adaptiveGlass(ctx),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.adaptiveBorder(ctx),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    clipBehavior: Clip.antiAlias,
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(11),
-                                      color: item.artworkGradient.first
-                                          .withValues(alpha: 0.22),
-                                    ),
-                                    child: ProductPhotoView(
-                                      imageUrl: item.imageUrl,
-                                      placeholderColors: item.artworkGradient,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.inkPrimary(ctx),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          'ETB ${item.price.round()} • ${item.shopName}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: AppColors.accentText(ctx),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.add_shopping_cart_rounded,
-                                      size: 18,
-                                      color: AppColors.brandRetail,
-                                    ),
-                                    onPressed: () {
-                                      _addToCart(item);
-                                      Navigator.of(ctx).pop();
-                                    },
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 18,
-                                      color: AppColors.error,
-                                    ),
-                                    onPressed: () {
-                                      _toggleFavorite(item.id);
-                                      setModalState(() {});
-                                    },
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomerWishlistScreen(
+          initialProducts: favProducts,
+          cartQuantities: _cartQuantities,
+          onRemoveItem: (id) {
+            setState(() => _favoriteIds.remove(id));
           },
-        );
-      },
+          onClearAll: () {
+            setState(() => _favoriteIds.clear());
+          },
+          onMoveToCart: (product, qty) {
+            setState(() {
+              _cartQuantities[product.id] =
+                  (_cartQuantities[product.id] ?? 0) + qty;
+              _favoriteIds.remove(product.id);
+            });
+          },
+          onMoveAllToCart: () {
+            setState(() {
+              for (final id in _favoriteIds) {
+                final exists = CustomerDemoCatalog.products.any(
+                  (p) => p.id == id,
+                );
+                if (exists) {
+                  _cartQuantities[id] = (_cartQuantities[id] ?? 0) + 1;
+                }
+              }
+              _favoriteIds.clear();
+            });
+          },
+          onBrowseMarketplace: () => setState(() => _currentTabIndex = 1),
+          onOpenCart: () => setState(() => _currentTabIndex = 2),
+        ),
+      ),
     );
   }
 
@@ -534,12 +431,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               }
             });
           },
-          onAddToCart: (prod, qty) {
-            setState(() {
-              _cartQuantities[prod.id] = (_cartQuantities[prod.id] ?? 0) + qty;
-            });
-            _showToast('Added $qty × "${prod.name}" to cart');
-          },
+          onAddToCart: _commitToCart,
         ),
       ),
     );
@@ -798,115 +690,29 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
     );
   }
 
-  void _showAppSettingsSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.cardBg(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        side: BorderSide(color: AppColors.adaptiveBorder(context)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'App Settings',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.inkPrimary(context),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Manage notification alerts, OTP security & preferences.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.inkMuted(context),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Material(
-                      color: AppColors.surfaceBg(context),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: AppColors.adaptiveBorderSubtle(context),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: SwitchListTile(
-                        value: _pushNotificationsEnabled,
-                        activeThumbColor: AppColors.accentText(context),
-                        title: Text(
-                          'Push Notifications',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.inkPrimary(context),
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Order updates, flash deals & price drops',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.inkMuted(context),
-                          ),
-                        ),
-                        onChanged: (val) {
-                          setState(() => _pushNotificationsEnabled = val);
-                          setModalState(() {});
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Material(
-                      color: AppColors.surfaceBg(context),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(
-                          color: AppColors.adaptiveBorderSubtle(context),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: SwitchListTile(
-                        value: _smsOtpAlertsEnabled,
-                        activeThumbColor: AppColors.brandRetail,
-                        title: Text(
-                          'SMS Escrow OTP Alerts',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.inkPrimary(context),
-                          ),
-                        ),
-                        subtitle: Text(
-                          'Send 4-digit delivery verification code via SMS',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.inkMuted(context),
-                          ),
-                        ),
-                        onChanged: (val) {
-                          setState(() => _smsOtpAlertsEnabled = val);
-                          setModalState(() {});
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
+  void _openSettingsPage() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomerSettingsScreen(
+          customerEmail: widget.customerEmail,
+          selectedZone: _selectedZone,
+          selectedLanguage: _selectedLanguage,
+          selectedPaymentMethod: _selectedPaymentMethod,
+          pushNotificationsEnabled: _pushNotificationsEnabled,
+          smsOtpAlertsEnabled: _smsOtpAlertsEnabled,
+          onPushNotificationsChanged: (val) {
+            setState(() => _pushNotificationsEnabled = val);
           },
-        );
-      },
+          onSmsOtpAlertsChanged: (val) {
+            setState(() => _smsOtpAlertsEnabled = val);
+          },
+          onOpenZonePicker: _showZoneSelectorSheet,
+          onOpenPaymentMethods: _showPaymentMethodsSheet,
+          onOpenLanguagePicker: _showLanguageSheet,
+          onSignOut: () =>
+              Navigator.of(context).pushReplacementNamed(RouteNames.login),
+        ),
+      ),
     );
   }
 
@@ -1100,7 +906,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
               };
               _showToast('Theme changed to $label mode');
             },
-            onOpenSettings: _showAppSettingsSheet,
+            onOpenSettings: _openSettingsPage,
             onOpenPaymentMethods: _showPaymentMethodsSheet,
             onOpenLoyaltyCard: _showLoyaltyCardSheet,
             onOpenZonePicker: _showZoneSelectorSheet,
@@ -1689,7 +1495,10 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
       },
       onProductTap: _showProductDetailSheet,
       onIncrementQty: (id) {
-        setState(() => _cartQuantities[id] = (_cartQuantities[id] ?? 0) + 1);
+        setState(() {
+          _cartQuantities[id] = (_cartQuantities[id] ?? 0) + 1;
+          _favoriteIds.remove(id);
+        });
       },
       onDecrementQty: (id) {
         setState(() {
@@ -1871,120 +1680,22 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   // TAB 4: CUSTOMER PROFILE & SIGN OUT
   // =========================================================================
   Widget _buildProfileTab() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceBg(context),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.adaptiveBorderSubtle(context)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  gradient: AppColors.brandLogoGradient,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.person_rounded,
-                  size: 28,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Verified Customer',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.inkPrimary(context),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.customerEmail,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.accentText(context),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _selectedZone,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.inkMuted(context),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        _ProfileOptionTile(
-          icon: Icons.inventory_2_outlined,
-          title: 'My Orders & Escrow OTP',
-          subtitle: '${_orders.length} active or past order(s)',
-          onTap: () => setState(() => _currentTabIndex = 3),
-        ),
-        _ProfileOptionTile(
-          icon: Icons.location_on_outlined,
-          title: 'Delivery Address',
-          subtitle: _selectedZone,
-          onTap: _showZoneSelectorSheet,
-        ),
-        _ProfileOptionTile(
-          icon: Icons.favorite_border_rounded,
-          title: 'Saved Favorites',
-          subtitle: '${_favoriteIds.length} saved products',
-          onTap: _showFavoritesSheet,
-        ),
-        _ProfileOptionTile(
-          icon: Icons.credit_card_outlined,
-          title: 'MercatoX Virtual Card & Payments',
-          subtitle: 'Telebirr, Chapa & CBE Birr',
-          onTap: () => _showToast('Payment methods configured for Ethiopia'),
-        ),
-        _ProfileOptionTile(
-          icon: Icons.shield_outlined,
-          title: 'Escrow Protection Guarantee',
-          subtitle: '100% buyer protection active',
-          onTap: () => _showToast('Escrow buyer protection is active'),
-        ),
-        const SizedBox(height: 18),
-
-        OutlinedButton.icon(
-          onPressed: () {
-            Navigator.of(context).pushReplacementNamed(RouteNames.login);
-          },
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 46),
-            side: BorderSide(color: AppColors.error.withValues(alpha: 0.45)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            foregroundColor: AppColors.errorLight,
-          ),
-          icon: const Icon(Icons.logout_rounded, size: 18),
-          label: const Text(
-            'Sign Out',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-          ),
-        ),
-      ],
+    return CustomerProfileView(
+      customerEmail: widget.customerEmail,
+      selectedZone: _selectedZone,
+      selectedLanguage: _selectedLanguage,
+      selectedPaymentMethod: _selectedPaymentMethod,
+      ordersCount: _orders.length,
+      favoritesCount: _favoriteIds.length,
+      onOpenOrders: () => setState(() => _currentTabIndex = 3),
+      onOpenFavorites: _showFavoritesSheet,
+      onOpenZonePicker: _showZoneSelectorSheet,
+      onOpenPaymentMethods: _showPaymentMethodsSheet,
+      onOpenLoyaltyCard: _showLoyaltyCardSheet,
+      onOpenSettings: _openSettingsPage,
+      onOpenEscrowHelp: _showEscrowSupportSheet,
+      onSignOut: () =>
+          Navigator.of(context).pushReplacementNamed(RouteNames.login),
     );
   }
 }
@@ -2157,64 +1868,6 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ProfileOptionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _ProfileOptionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: AppColors.surfaceBg(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: AppColors.adaptiveBorderSubtle(context)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          onTap: onTap,
-          leading: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.adaptiveGlass(context),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: AppColors.accentText(context)),
-          ),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkPrimary(context),
-            ),
-          ),
-          subtitle: Text(
-            subtitle,
-            style: TextStyle(fontSize: 11, color: AppColors.inkMuted(context)),
-          ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: AppColors.inkMuted(context),
-          ),
-        ),
       ),
     );
   }
